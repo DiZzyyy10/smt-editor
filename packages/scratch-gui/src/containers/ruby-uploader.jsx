@@ -1,11 +1,14 @@
 import bindAll from 'lodash.bindall';
 import PropTypes from 'prop-types';
 import React from 'react';
+import {injectIntl} from 'react-intl';
+import intlShape from '../lib/intlShape.js';
 import {connect} from 'react-redux';
 import {projectTitleInitialState} from '../reducers/project-title';
-import RubyGenerator from '../lib/ruby-generator';
+import {showStandardAlert} from '../reducers/alerts';
+import {buildMultitaskFiles} from '../lib/multitask-export/build-task-files';
+import RubyToBlocksConverterHOC from '../lib/ruby-to-blocks-converter-hoc.jsx';
 import VM from '@smalruby/scratch-vm';
-import {rubyCodeShape} from '../reducers/ruby-code';
 
 class RubyUploader extends React.Component {
     constructor (props) {
@@ -13,7 +16,26 @@ class RubyUploader extends React.Component {
         bindAll(this, ['uploadProject']);
     }
 
-    uploadProject () {
+    // 緑旗クリックはこのまま compile+flash に直行する (vanilla Scratch の
+    // vm.greenFlag() は呼ばない) ため、Ruby タブで編集してタブを切り替えて
+    // いない未反映の変更をここで先に blocks へ反映してから split する。
+    // 反映せずに進むと、split 対象の spriteTarget.blocks が編集前の
+    // 古いスクリプトのままになり、エディタの内容が送信されない。
+    async uploadProject () {
+        const converter = await this.props.targetCodeToBlocks(this.props.intl);
+        if (!converter.result) {
+            return;
+        }
+        return converter.apply()
+            .then(() => this.compileAndFlash())
+            .catch(error => {
+                // apply() failed and rolled the target's blocks back (issue #710);
+                // eslint-disable-next-line no-console
+                console.error('[RubyUploader] Ruby to blocks apply error:', error);
+            });
+    }
+
+    compileAndFlash () {
         const idToTarget = {};
         this.props.vm.runtime.targets.forEach(target => {
             idToTarget[target.id] = target;
@@ -24,39 +46,43 @@ class RubyUploader extends React.Component {
             targets[sprite.order + 1] = idToTarget[id];
         }
         const options = {
+            // The ESP32/mruby-c firmware only defines when_flag_clicked
+            // (see ruby/smalruby3/lib/smalruby3/dsl.rb) -- version 1's
+            // `self.when(:flag_clicked)` is display-only legacy syntax and
+            // is not a real method on this firmware, regardless of the
+            // editor's own Ruby-version display setting.
+            version: '2',
             requires: [],
-
             withSpriteNew: false
         };
-        if (this.props.rubyCode.modified) {
-            options.targetsCode = {
-                [this.props.rubyCode.target.id]: this.props.rubyCode.code
-            };
+
+        // sprite ごとに独立した Task ファイルへ分割し、複数スクリプトで共有される
+        // 変数を $ グローバルへ昇格・重複排除する (mruby/c は Task 間で @ 変数を共有しないため)
+        const stageTarget = targets[0];
+        const masterSpriteTarget = targets[1];
+        const {files, conflicts} = buildMultitaskFiles(masterSpriteTarget, stageTarget, options);
+
+        if (conflicts.length > 0) {
+            this.props.onShowAlert('multitaskConflict');
+            return Promise.resolve();
         }
-	// master 部分の抽出
-        const targets1 = targets.splice(1, 1);
-        const masterCode = RubyGenerator.targetsToCode(targets1, options);
-	
-	// class 部分の抽出(sprite ではなく stage から抽出)
-        const targets2 = targets.splice(0, 1);
-        const classCode = RubyGenerator.targetsToCode(targets2, options);
 
-	// class 部分とmaster 部分の結合
-	let allCode = classCode + masterCode;
+        // 各行の先頭にある「# 」(シャープと半角スペース) または 「#」(シャープのみ) を削除して
+        // からエンコード。String.fromCharCode.apply(null, bytes) はエンジンごとの引数上限
+        // (V8 は約 65536) を超えると RangeError になるため、chunk 単位で処理する。
+        const encodeFile = code => {
+            const bytes = new TextEncoder().encode(code.replace(/^# ?/gm, ''));
+            const chunkSize = 0x8000;
+            let binary = '';
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        };
 
-	// 各行の先頭にある「# 」(シャープと半角スペース) または 「#」(シャープのみ) を削除
-	allCode = allCode.replace(/^# ?/gm, '');
-	
-	//エンコード
-        const base64MasterCode = btoa(
-            String.fromCharCode.apply(
-                null,
-                new TextEncoder().encode(allCode)
-            )
-        );
-
-        // 確認
-        //console.log(`master: ${base64MasterCode}`);
+        // 'init.rb' が 'task_01.rb' 等より辞書順で先に来る (i < t)
+        const orderedFileNames = Object.keys(files).sort();
+        const codeArray = orderedFileNames.map(name => encodeFile(files[name]));
 
         // 送信
         const CompileServerURI = 'https://mrubyc.gfd-dennou.org/compile/code';
@@ -66,12 +92,17 @@ class RubyUploader extends React.Component {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                code: base64MasterCode
+                code: codeArray
             })
-        }).then(r => r.json().then(j => {
-            // console.table(j);
-            window.open(`https://kaniwriter.poporon.org/?id=${j.id}`, '_blank', 'noopener');
-        }))
+        }).then(r => {
+            if (!r.ok) {
+                throw new Error(`Compile server returned ${r.status} ${r.statusText}`);
+            }
+            return r.json();
+        })
+            .then(j => {
+                window.open(`https://kaniwriter.poporon.org/?id=${j.id}`, '_blank', 'noopener');
+            })
             .catch(r => {
             // eslint-disable-next-line no-console
                 console.error(r);
@@ -100,10 +131,11 @@ const getProjectFilename = (curTitle, defaultTitle) => {
 RubyUploader.propTypes = {
     children: PropTypes.func,
     className: PropTypes.string,
+    intl: intlShape.isRequired,
     // never used
     // onSaveFinished: PropTypes.func,
     // projectFilename: PropTypes.string,
-    rubyCode: rubyCodeShape,
+    onShowAlert: PropTypes.func,
     sprites: PropTypes.objectOf(
         PropTypes.shape({
             id: PropTypes.string.isRequired,
@@ -113,6 +145,7 @@ RubyUploader.propTypes = {
     stage: PropTypes.shape({
         id: PropTypes.string
     }),
+    targetCodeToBlocks: PropTypes.func,
     vm: PropTypes.instanceOf(VM)
 };
 RubyUploader.defaultProps = {
@@ -126,11 +159,14 @@ const mapStateToProps = state => ({
     ),
     sprites: state.scratchGui.targets.sprites,
     stage: state.scratchGui.targets.stage,
-    vm: state.scratchGui.vm,
-    rubyCode: state.scratchGui.rubyCode
+    vm: state.scratchGui.vm
 });
 
-export default connect(
+const mapDispatchToProps = dispatch => ({
+    onShowAlert: alertId => dispatch(showStandardAlert(alertId))
+});
+
+export default RubyToBlocksConverterHOC(injectIntl(connect(
     mapStateToProps,
-    () => ({}) // omit dispatch prop
-)(RubyUploader);
+    mapDispatchToProps
+)(RubyUploader)));

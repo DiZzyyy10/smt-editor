@@ -619,6 +619,10 @@ RubyGenerator.variableName = function (id, type = SCALAR_TYPE) {
             isStage = true;
         }
     }
+    // multitask-export が昇格させた変数を $ 変数として出力させる（他の呼び出し元では無効）。
+    if (this.promotedVariableIds && this.promotedVariableIds.has(id)) {
+        isStage = true;
+    }
     if (currVar && currVar.type === type) {
         return this.makeVariableName(isStage, currVar.name);
     }

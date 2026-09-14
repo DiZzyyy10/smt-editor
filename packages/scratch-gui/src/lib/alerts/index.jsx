@@ -33,6 +33,22 @@ const alerts = [
         level: AlertLevels.WARN,
         maxDisplaySecs: 5
     },
+    // === Smalruby: Start of multitask export conflict alert ===
+    {
+        alertId: 'multitaskConflict',
+        clearList: ['multitaskConflict'],
+        closeButton: true,
+        content: (
+            <FormattedMessage
+                defaultMessage="Some variables are set to different values in different scripts. Please make them match before running."
+                description="Message indicating that multitask export found conflicting variable initial values across scripts"
+                id="gui.smalruby3.alerts.multitaskConflict"
+            />
+        ),
+        level: AlertLevels.WARN,
+        maxDisplaySecs: 5
+    },
+    // === Smalruby: End of multitask export conflict alert ===
     {
         alertId: 'rubyVersionChangeFailed',
         clearList: ['rubyVersionChangeFailed'],
