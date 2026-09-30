@@ -1,4 +1,19 @@
 /**
+ * 多タスク分割中は宣言を直接返さず prepares_ 経由にする（単一ファイル表示では declarationText をそのまま返す）。
+ * @param {RubyGenerator} Generator - The RubyGenerator.
+ * @param {string} key - prepares_ に使うキー。
+ * @param {string} declarationText - 宣言テキスト。
+ * @returns {string} 単一ファイル表示時は declarationText、多タスク分割中は ''。
+ */
+const declareOrPrepare = (Generator, key, declarationText) => {
+    if (Generator.isMultitaskExport) {
+        Generator.prepares_[key] = declarationText;
+        return '';
+    }
+    return declarationText;
+};
+
+/**
  * Define Ruby code generator for MicroController
  * @param {RubyGenerator} Generator The RubyGenerator
  * @return {RubyGenerator} same as param.
@@ -9,7 +24,7 @@ export default function (Generator) {
               Generator.valueToCode(block, "PIN", Generator.ORDER_NONE) || null;
         const direction =
 	      Generator.getFieldValue(block, "DIRECTION",  Generator.ORDER_NONE) || null;
-        return `gpio${pin} = GPIO.new( ${pin}, ${direction} )\n`;
+        return declareOrPrepare(Generator, `gpio${pin}`, `gpio${pin} = GPIO.new( ${pin}, ${direction} )\n`);
     };
 
     Generator.unifiedapi_gpio_write = function (block) {
@@ -34,7 +49,11 @@ export default function (Generator) {
             Generator.valueToCode(block, "FREQ", Generator.ORDER_NONE) || null;
         const duty =
             Generator.valueToCode(block, "DUTY", Generator.ORDER_NONE) || null;
-        return `pwm${pin} = PWM.new( ${pin}, timer:${timer}, frequency:${freq}, duty:${duty} )\n`;
+        return declareOrPrepare(
+            Generator,
+            `pwm${pin}`,
+            `pwm${pin} = PWM.new( ${pin}, timer:${timer}, frequency:${freq}, duty:${duty} )\n`
+        );
     };
 
     Generator.unifiedapi_pwm_duty = function (block) {
@@ -64,7 +83,7 @@ export default function (Generator) {
     Generator.unifiedapi_adc_init = function (block) {
         const pin =
             Generator.valueToCode(block, "PIN", Generator.ORDER_NONE) || null;
-        return `adc${pin} = ADC.new( ${pin} )\n`;
+        return declareOrPrepare(Generator, `adc${pin}`, `adc${pin} = ADC.new( ${pin} )\n`);
     };
 
     Generator.unifiedapi_adc_raw = function (block) {
@@ -80,7 +99,7 @@ export default function (Generator) {
     };
 
     Generator.unifiedapi_i2c_init = function (block) {
-        return `i2c = I2C.new\n`;
+        return declareOrPrepare(Generator, 'i2c', `i2c = I2C.new\n`);
     };
 
     Generator.unifiedapi_i2c_write = function (block) {
@@ -96,9 +115,9 @@ export default function (Generator) {
 
 	if (hex2 === '-') {
 	    return `i2c.write( ${addr}, ${hex1} )\n`;
-	}else{
-	    return `i2c.write( ${addr}, ${hex1}, ${hex2} )\n`;
 	}
+	    return `i2c.write( ${addr}, ${hex1}, ${hex2} )\n`;
+	
     };
 
     Generator.unifiedapi_i2c_read = function (block) {
@@ -113,9 +132,9 @@ export default function (Generator) {
 
 	if (hex === '-') {
 	    return [`i2c.read( ${addr}, ${bytes} )`, Generator.ORDER_ATOMIC];
-	}else{
-	    return [`i2c.read( ${addr}, ${bytes}, ${hex} )`, Generator.ORDER_ATOMIC];
 	}
+	    return [`i2c.read( ${addr}, ${bytes}, ${hex} )`, Generator.ORDER_ATOMIC];
+	
     };
 
     Generator.unifiedapi_spi_init = function (block) {
@@ -125,7 +144,11 @@ export default function (Generator) {
             Generator.valueToCode(block, "MOSI", Generator.ORDER_NONE) || 23;
         const clk =
             Generator.valueToCode(block, "CLK", Generator.ORDER_NONE) || 18;
-        return `spi = SPI.new( miso_pin:${miso}, mosi_pin:${mosi}, clk_pin:${clk} )\n`;
+        return declareOrPrepare(
+            Generator,
+            'spi',
+            `spi = SPI.new( miso_pin:${miso}, mosi_pin:${mosi}, clk_pin:${clk} )\n`
+        );
     };
 
     Generator.unifiedapi_spi_write = function (block) {
@@ -149,7 +172,11 @@ export default function (Generator) {
             Generator.valueToCode(block, "UART", Generator.ORDER_NONE) || null;
         const rate =
             Generator.valueToCode(block, "RATE", Generator.ORDER_NONE) || null;
-        return `uart${uart} = UART.new( ${uart}, baudrate:${rate} )\n`;
+        return declareOrPrepare(
+            Generator,
+            `uart${uart}`,
+            `uart${uart} = UART.new( ${uart}, baudrate:${rate} )\n`
+        );
     };
 
     Generator.unifiedapi_uart_puts = function (block) {

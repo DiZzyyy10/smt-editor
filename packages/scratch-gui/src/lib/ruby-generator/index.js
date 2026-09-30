@@ -342,6 +342,8 @@ RubyGenerator._generateSetXxx = function (target, setLines, allowedAttributes) {
 RubyGenerator.initTargets = function (options) {
     this.requires_ = {};
     this.prepares_ = {};
+    this.isMultitaskExport = false;
+    this.promotedVariableIds = null;
 
     if (options && Object.prototype.hasOwnProperty.call(options, 'requires')) {
         options.requires.forEach(name => {

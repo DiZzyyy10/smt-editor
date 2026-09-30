@@ -16,11 +16,7 @@ class RubyUploader extends React.Component {
         bindAll(this, ['uploadProject']);
     }
 
-    // 緑旗クリックはこのまま compile+flash に直行する (vanilla Scratch の
-    // vm.greenFlag() は呼ばない) ため、Ruby タブで編集してタブを切り替えて
-    // いない未反映の変更をここで先に blocks へ反映してから split する。
-    // 反映せずに進むと、split 対象の spriteTarget.blocks が編集前の
-    // 古いスクリプトのままになり、エディタの内容が送信されない。
+    // vm.greenFlag() は呼ばず、Ruby タブの未反映編集を先に apply() で blocks へ反映してから split する（しないと古いスクリプトが送信される）。
     async uploadProject () {
         const converter = await this.props.targetCodeToBlocks(this.props.intl);
         if (!converter.result) {
@@ -29,7 +25,7 @@ class RubyUploader extends React.Component {
         return converter.apply()
             .then(() => this.compileAndFlash())
             .catch(error => {
-                // apply() failed and rolled the target's blocks back (issue #710);
+                // apply() 失敗時は blocks がロールバックされる（issue #710）
                 // eslint-disable-next-line no-console
                 console.error('[RubyUploader] Ruby to blocks apply error:', error);
             });
@@ -46,18 +42,13 @@ class RubyUploader extends React.Component {
             targets[sprite.order + 1] = idToTarget[id];
         }
         const options = {
-            // The ESP32/mruby-c firmware only defines when_flag_clicked
-            // (see ruby/smalruby3/lib/smalruby3/dsl.rb) -- version 1's
-            // `self.when(:flag_clicked)` is display-only legacy syntax and
-            // is not a real method on this firmware, regardless of the
-            // editor's own Ruby-version display setting.
+            // ESP32/mruby-c ファームウェアは when_flag_clicked のみ対応のため、表示設定に関わらず version は '2' 固定。
             version: '2',
             requires: [],
             withSpriteNew: false
         };
 
-        // sprite ごとに独立した Task ファイルへ分割し、複数スクリプトで共有される
-        // 変数を $ グローバルへ昇格・重複排除する (mruby/c は Task 間で @ 変数を共有しないため)
+        // sprite ごとに独立した Task ファイルへ分割し、共有変数を $ グローバルへ昇格する（mruby/c は Task 間で @ 変数を共有しないため）。
         const stageTarget = targets[0];
         const masterSpriteTarget = targets[1];
         const {files, conflicts} = buildMultitaskFiles(masterSpriteTarget, stageTarget, options);
@@ -67,9 +58,7 @@ class RubyUploader extends React.Component {
             return Promise.resolve();
         }
 
-        // 各行の先頭にある「# 」(シャープと半角スペース) または 「#」(シャープのみ) を削除して
-        // からエンコード。String.fromCharCode.apply(null, bytes) はエンジンごとの引数上限
-        // (V8 は約 65536) を超えると RangeError になるため、chunk 単位で処理する。
+        // 行頭の「# 」を除去してエンコード。バイト列を一括で fromCharCode すると引数上限で RangeError になるため chunk 単位で処理する。
         const encodeFile = code => {
             const bytes = new TextEncoder().encode(code.replace(/^# ?/gm, ''));
             const chunkSize = 0x8000;
@@ -84,7 +73,6 @@ class RubyUploader extends React.Component {
         const orderedFileNames = Object.keys(files).sort();
         const codeArray = orderedFileNames.map(name => encodeFile(files[name]));
 
-        // 送信
         const CompileServerURI = 'https://mrubyc.gfd-dennou.org/compile/code';
         const res = fetch(CompileServerURI, {
             method: 'POST',
@@ -132,9 +120,6 @@ RubyUploader.propTypes = {
     children: PropTypes.func,
     className: PropTypes.string,
     intl: intlShape.isRequired,
-    // never used
-    // onSaveFinished: PropTypes.func,
-    // projectFilename: PropTypes.string,
     onShowAlert: PropTypes.func,
     sprites: PropTypes.objectOf(
         PropTypes.shape({
