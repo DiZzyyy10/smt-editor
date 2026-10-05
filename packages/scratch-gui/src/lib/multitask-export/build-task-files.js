@@ -48,6 +48,8 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
         const topBlock = spriteTarget.blocks.getBlock(topBlockId);
         // 各スクリプトは独立した mruby/c Task になるため、when_flag_clicked のラッパーは不要（中身だけ生成）。
         const isHatScript = topBlock.opcode === 'event_whenflagclicked';
+        // カスタムブロック（define）は Task ではなく、全 Task から呼べるトップレベルの def として init.rb に置く。
+        const isDefinition = topBlock.opcode === 'procedures_definition';
         const bodyBlock = isHatScript ? spriteTarget.blocks.getBlock(topBlock.next) : topBlock;
 
         // 新しいファイルごとに prepares_ をリセット
@@ -63,19 +65,23 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
             addToucher(key, scriptIndex);
         });
 
+        // def の本体は先頭の set を init.rb へ巻き上げる対象にしない（def は呼ばれるたびに走る手続きで、
+        // 本体の set を消すと中身が空になる）。
         const declarations = [];
-        findVariableReferences(spriteTarget, topBlockId).forEach((variableId) => {
-            if (!promoted.has(variableId)) return;
-            const declarationBlock = findDeclaration(spriteTarget, topBlockId, variableId);
-            if (!declarationBlock) return;
+        if (!isDefinition) {
+            findVariableReferences(spriteTarget, topBlockId).forEach((variableId) => {
+                if (!promoted.has(variableId)) return;
+                const declarationBlock = findDeclaration(spriteTarget, topBlockId, variableId);
+                if (!declarationBlock) return;
 
-            declarations.push({
-                variableId,
-                lineText: declarationLineText(declarationBlock),
+                declarations.push({
+                    variableId,
+                    lineText: declarationLineText(declarationBlock),
+                });
             });
-        });
+        }
 
-        return { code, declarations, isHatScript };
+        return { code, declarations, isHatScript, isDefinition };
     });
 
     // 同じ変数への宣言をスクリプト横断でグルーピングする
@@ -152,8 +158,15 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
     const requires = Object.values(RubyGenerator.requires_ || {}).join('\n');
     const prepares = [...stagePrepareTexts, ...sharedPrepareDeclarations].join('\n');
 
+    // 識別子の $ 昇格（上の rename）が済んだ後のコードを使うため、組み立てはここで行う。
+    const definitionCode = scripts
+        .filter(({ code, isDefinition }) => isDefinition && code && code.trim().length > 0)
+        .map(({ code }) => code)
+        .join('\n');
+
     const files = {};
-    const initContent = [stageCode, defs, requires, prepares, initLines.join('')]
+    // カスタムブロックはハードウェア宣言（遅い I2C.new / UART.new など）より前に置く。
+    const initContent = [stageCode, defs, requires, definitionCode, prepares, initLines.join('')]
         .filter((part) => part && part.length > 0)
         .join('\n\n');
     // 空の init.rb はコンパイルサーバーが "no source code found" で拒否するため省略する。
@@ -162,8 +175,12 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
     }
 
     // 旗も中身も無い孤立スクリプトは意味が無いので省略する（旗付きスクリプトは中身が空でも出力する）。
+    // カスタムブロックは init.rb に出力済みなので Task ファイルにはしない。
     scripts
-        .filter(({ code, isHatScript }) => isHatScript || (code && code.trim().length > 0))
+        .filter(
+            ({ code, isHatScript, isDefinition }) =>
+                !isDefinition && (isHatScript || (code && code.trim().length > 0)),
+        )
         .forEach(({ code }, index) => {
             const fileName = `task_${String(index + 1).padStart(2, '0')}.rb`;
             files[fileName] = code;
