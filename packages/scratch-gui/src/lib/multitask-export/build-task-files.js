@@ -37,11 +37,16 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
     // prepares_ はキー→宣言テキストの共有オブジェクトなので、スクリプトごとにリセットして使用箇所を記録する。
     const prepareTextByKey = {};
     const touchersByKey = new Map(); // 挿入順を保持 (i2c -> i2c_lcd のような依存順を壊さない)
-    const addToucher = (key, scriptIndex) => {
+    // def の中で触られたキー。def にはローカル変数を置けるトップレベルが無いので、使用者が 1 つでも共有（$）にする。
+    const forcedSharedKeys = new Set();
+    const addToucher = (key, scriptIndex, isDefinition) => {
         if (!touchersByKey.has(key)) {
             touchersByKey.set(key, new Set());
         }
         touchersByKey.get(key).add(scriptIndex);
+        if (isDefinition) {
+            forcedSharedKeys.add(key);
+        }
     };
 
     const scripts = topBlockIds.map((topBlockId, scriptIndex) => {
@@ -57,12 +62,12 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
         const code = RubyGenerator.blockToCode(bodyBlock);
         Object.keys(RubyGenerator.prepares_).forEach((key) => {
             prepareTextByKey[key] = RubyGenerator.prepares_[key];
-            addToucher(key, scriptIndex);
+            addToucher(key, scriptIndex, isDefinition);
         });
 
         // unifiedapi_* は宣言と使用が分離しており prepares_ に現れないため、別スキャンで touchersByKey に合流させる。
         findUnifiedapiResourceKeys(spriteTarget, topBlockId).forEach((key) => {
-            addToucher(key, scriptIndex);
+            addToucher(key, scriptIndex, isDefinition);
         });
 
         // def の本体は先頭の set を init.rb へ巻き上げる対象にしない（def は呼ばれるたびに走る手続きで、
@@ -117,7 +122,8 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
     const sharedPrepareKeys = new Set();
     touchersByKey.forEach((touchers, key) => {
         if (!prepareTextByKey[key]) return;
-        if (touchers.size < 2) return; // 1 スクリプトのみの使用はローカルのまま（変数と同じ判断基準）
+        // 1 スクリプトのみの使用はローカルのまま（変数と同じ判断基準）。ただし def 内で触られたキーは共有にする。
+        if (touchers.size < 2 && !forcedSharedKeys.has(key)) return;
         sharedPrepareKeys.add(key);
 
         const identifiers = parsePrepareIdentifiers(prepareTextByKey[key]);
