@@ -86,7 +86,7 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
             });
         }
 
-        return { code, declarations, isHatScript, isDefinition };
+        return { code, declarations, isDefinition };
     });
 
     // 同じ変数への宣言をスクリプト横断でグルーピングする
@@ -180,13 +180,11 @@ export const buildMultitaskFiles = (spriteTarget, stageTarget, options) => {
         files['init.rb'] = initContent;
     }
 
-    // 旗も中身も無い孤立スクリプトは意味が無いので省略する（旗付きスクリプトは中身が空でも出力する）。
+    // 中身の無いスクリプトは Task ファイルにしない（宣言が init.rb へ移って空になった旗付きスクリプトや、空の旗だけのものを含む）。
+    // 番号は空のものを除いた後に振るので欠番は出ない。
     // カスタムブロックは init.rb に出力済みなので Task ファイルにはしない。
     scripts
-        .filter(
-            ({ code, isHatScript, isDefinition }) =>
-                !isDefinition && (isHatScript || (code && code.trim().length > 0)),
-        )
+        .filter(({ code, isDefinition }) => !isDefinition && code && code.trim().length > 0)
         .forEach(({ code }, index) => {
             const fileName = `task_${String(index + 1).padStart(2, '0')}.rb`;
             files[fileName] = code;
