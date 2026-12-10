@@ -1496,7 +1496,7 @@ export default {
     "peripherals.lcd_init":         'LCD: [LCD] を初期化する',
     "peripherals.lcd_clear":        'LCD: [LCD] の画面を消去する',    
     "peripherals.lcd_cursor":       'LCD: [LCD] のカーソルを [LINE] 行目に移動する',
-    "peripherals.lcd_puts":         'LCD: [LCD] に[TEXT] と表示する',
+    "peripherals.lcd_print":        'LCD: [LCD] に[TEXT] と表示する',
     "peripherals.time_sync_ntp": 'Time: NTPサーバ [NTP] と同期する',
     "peripherals.time_mktime":   'Time: [YEAR]年[MON]月[DAY]日 [HOUR]時[MIN]分[SEC]秒 に時計合わせする',
     "peripherals.time_now":      'Time: 現在時刻を読み出し',

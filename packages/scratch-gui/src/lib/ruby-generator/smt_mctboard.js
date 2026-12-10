@@ -290,9 +290,9 @@ export default function (Generator) {
         const text = Generator.valueToCode(block, 'TEXT', Generator.ORDER_NONE) || null;
         return (
 	    `aqm0802a.cursor(line: ${line})\n` +
-	    `aqm0802a.print("        ")\n` +
+	    `aqm0802a.puts("        ")\n` +
 	    `aqm0802a.cursor(line: ${line})\n` +
- 	    `aqm0802a.print(${text})\n`
+ 	    `aqm0802a.puts(${text})\n`
 	);
     };
 

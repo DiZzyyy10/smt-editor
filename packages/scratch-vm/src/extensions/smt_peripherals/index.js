@@ -227,9 +227,9 @@ class Peripherals {
                     }
                 },
                 {
-                    opcode: 'lcd_puts',
+                    opcode: 'lcd_print',
                     text: formatMessage({
-                        id: 'peripherals.lcd_puts',
+                        id: 'peripherals.lcd_print',
                         default: 'LCD: [LCD] print [TEXT]',
                     }),		    		    
                     blockType: BlockType.COMMAND,
@@ -514,7 +514,7 @@ class Peripherals {
 //    lcdspi_line() {}
     lcd_init(){}
     lcd_cursor(){}
-    lcd_puts(){}
+    lcd_print(){}
     lcd_clear(){}
     time_sync_ntp(){}
     time_mktime(){}

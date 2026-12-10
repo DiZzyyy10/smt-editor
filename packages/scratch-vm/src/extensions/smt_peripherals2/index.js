@@ -252,9 +252,9 @@ class Peripherals2 {
                     }
                 },
                 {
-                    opcode: 'lcd_puts',
+                    opcode: 'lcd_print',
                     text: formatMessage({
-                        id: 'peripherals2.lcd_puts',
+                        id: 'peripherals2.lcd_print',
                         default: 'Display text on I2C LCD: [INSTANCE].puts( [TEXT] )',
                     }),		    		    
                     blockType: BlockType.COMMAND,
@@ -606,7 +606,7 @@ class Peripherals2 {
 //    lcdspi_line() {}
     lcd_init(){}
     lcd_cursor(){}
-    lcd_puts(){}
+    lcd_print(){}
     lcd_clear(){}
     time_sync_ntp(){}
     time_mktime(){}
