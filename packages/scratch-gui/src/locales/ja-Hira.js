@@ -865,6 +865,8 @@ export default {
         'ざんねんながら、ブラウザーやコンピューターが{webGlLink}ようです。このぎじゅつはスモウルビー3.0のじっこうにひっすです。',
     'gui.smalruby3.alerts.convertRubyToBlocksError':
         'ルビーからコードにへんかんできませんでした。ルビーをなおしてください！',
+    'gui.smalruby3.alerts.multitaskConflict':
+        'ふくすうのスクリプトで、おなじへんすうにちがうしょきちがせっていされています。じっこうするまえに、あたいをそろえてください。',
     'gui.alerts.cannotExecuteLine': 'このぎょうはじっこうできません。',
 
     'gui.smalruby3.telemetryOptIn.label': 'スモウルビーをかいぜんするためのりようじょうきょうのほうこく',

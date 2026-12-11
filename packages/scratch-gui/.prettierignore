@@ -156,6 +156,7 @@ src/lib/*
 # Smalruby-only directories
 !src/lib/ruby-generator/
 !src/lib/dncl/
+!src/lib/multitask-export/
 !src/lib/ruby-to-blocks-converter/
 !src/lib/settings/
 !src/lib/themes/
@@ -455,6 +456,7 @@ test/unit/lib/*
 # Smalruby-only directories
 !test/unit/lib/dncl/
 !test/unit/lib/libraries/
+!test/unit/lib/multitask-export/
 !test/unit/lib/ruby-generator/
 !test/unit/lib/ruby-roundtrip/
 !test/unit/lib/ruby-to-blocks-converter/
