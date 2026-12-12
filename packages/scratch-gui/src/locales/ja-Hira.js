@@ -962,6 +962,43 @@ export default {
         '「{ SOURCE }」— シンボルは +、-、*、/ などのけいさんにはつかえません。\n{ SUGGESTION } のように .to_s するとけいさんにつかえます。',
     'gui.smalruby3.rubyToBlocksConverter.symbolCannotCompare':
         '「{ SOURCE }」— シンボルとシンボルいがいのあたいは >、<、>=、<= でくらべられません。\n== でくらべるか、.to_s でもじれつにへんかんしてください。',
+    'gui.smalruby3.userClass.line': '{ LINE } ぎょうめ: { TEXT }',
+    'gui.smalruby3.userClass.more': '…ほかに { COUNT } けん',
+    'gui.smalruby3.userClass.returnNeedsType':
+        '{ NAME } の うえの @return に かたが ありません。[Float] のように かいてください',
+    'gui.smalruby3.userClass.notOneSlot':
+        '{ TAG } [{ TYPES }] は 1つの にゅうりょくらんに できません。かたを 1つだけ かいてください',
+    'gui.smalruby3.userClass.notAParameter': '@param { PARAM } という ひきすうは { NAME } に ありません',
+    'gui.smalruby3.userClass.objectMethod': 'def { NAME } は つかえません',
+    'gui.smalruby3.userClass.noSlot': '{ NAME }: * や & の ついた ひきすうには にゅうりょくらんが ありません',
+    'gui.smalruby3.userClass.attrWriter':
+        'attr_writer :{ NAME } は ボードの mruby/c に ありません。attr_accessor を つかってください',
+    'gui.smalruby3.userClass.notOnBoard': '{ NAME } は mruby/c に ありません',
+    'gui.smalruby3.userClass.structMembers': '{ NAME } は mruby/c に ないので、メンバーの ブロックは できません',
+    'gui.smalruby3.userClass.structConstant': '{ NAME } = Struct.new は mruby/c に ないので、ブロックは できません',
+    'gui.smalruby3.userClass.superclassNotAName': 'おやクラス { NAME } は クラスめいでは ないので、ブロックは できません',
+    'gui.smalruby3.userClass.singletonClass':
+        'class << self は ボードで うごきません。def self.name を つかってください',
+    'gui.smalruby3.userClass.alias': 'alias { NAME } の ブロックは できません。def を つかってください',
+    'gui.smalruby3.userClass.classVariable': '{ NAME }（クラスへんすう）は mruby/c に ありません',
+    'gui.smalruby3.userClass.innerClass': '{ CLASS } の なかの class { NAME } の ブロックは できません',
+    'gui.smalruby3.userClass.moduleMethods': '{ NAME }: この モジュールの メソッドの ブロックは できません',
+    'gui.smalruby3.userClass.superclassUnknown': 'おやクラス { NAME } が はりつけられて いません',
+    'gui.smalruby3.userClass.superclassCycle': '{ NAME } は { PARENT } を とおして じぶんじしんを けいしょうして います',
+    'gui.smalruby3.userClass.superclassOrder':
+        '{ PARENT } を { NAME } より まえに かいてください（うえから じゅんに よまれます）',
+    'gui.smalruby3.userClass.builtInName':
+        '{ NAME } は SmT と ボードに さいしょから ある クラスです。べつの なまえを つけてください',
+    'gui.smalruby3.userClass.classNameUnderscore': '{ NAME }: クラスめいに「__」を いれたり、さいごを「_」に したり できません',
+    'gui.smalruby3.userClass.replacesSensor':
+        'Ruby を ブロックに するとき、さいしょから ある { NAME } の かわりに この クラスの ブロックに なります',
+    'gui.smalruby3.userClass.alsoBuiltIn':
+        '{ NAME } は SmT にも あります。この クラスの メソッドは、この クラスの ブロックに なります',
+    'gui.smalruby3.userClass.oldParameters': '{ NAME }: ひきすうが ふるい ままの ブロックが { COUNT }こ あります',
+    'gui.smalruby3.userClass.noBlockAnyMore': '{ NAME } の ブロックは なくなりました',
+    'gui.smalruby3.userClass.otherShape': '{ NAME } は べつの かたちの ブロックに なりました。これは ふるい ブロックです',
+    'gui.smalruby3.userClass.lostParameter':
+        '{ NAME } の ひきすう「{ PARAM }」は なくなりました。あたい { VALUE } は つかわれません',
     'gui.smalruby3.prismError.expectedCloseArgs': '`)` がたりません。\n`)` をついかしてひきすうをとじてください。',
     'gui.smalruby3.prismError.expectedCloseArray': '`]` がたりません。\n`]` をついかしてはいれつをとじてください。',
     'gui.smalruby3.prismError.expectedCloseHash': '`}` がたりません。\n`}` をついかしてハッシュをとじてください。',
