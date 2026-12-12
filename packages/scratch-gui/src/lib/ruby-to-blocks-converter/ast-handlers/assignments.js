@@ -168,6 +168,11 @@ const AssignmentHandlers = {
             if (block) {
                 return block;
             }
+            // === Smalruby: Start of stray block after a local assignment ===
+            // The value was converted for the `name=` call above, and is converted again below. Without this the
+            // blocks of the first attempt (e.g. `x = Dog.new(...)`) stay in the project, attached to nothing.
+            this._restoreContext(saved);
+            // === Smalruby: End of stray block after a local assignment ===
         }
         const variable = this._lookupOrCreateVariable(varName);
         let rh = this.visit(valueNode);
