@@ -1,8 +1,5 @@
-//<<<<<<< HEAD
-//import _ from 'lodash';
-//
-//import Blockly from 'scratch-blocks';
-//=======
+import _ from 'lodash';
+
 import * as Blockly from 'scratch-blocks';
 
 import Generator from '../generator';
@@ -348,6 +345,8 @@ RubyGenerator._generateSetXxx = function (target, setLines, allowedAttributes) {
 RubyGenerator.initTargets = function (options) {
     this.requires_ = {};
     this.prepares_ = {};
+    this.isMultitaskExport = false;
+    this.promotedVariableIds = null;
 
     if (options && Object.prototype.hasOwnProperty.call(options, 'requires')) {
         options.requires.forEach(name => {
@@ -624,6 +623,10 @@ RubyGenerator.variableName = function (id, type = SCALAR_TYPE) {
             currVar = stage.variables[id];
             isStage = true;
         }
+    }
+    // multitask-export が昇格させた変数を $ 変数として出力させる（他の呼び出し元では無効）。
+    if (this.promotedVariableIds && this.promotedVariableIds.has(id)) {
+        isStage = true;
     }
     if (currVar && currVar.type === type) {
         return this.makeVariableName(isStage, currVar.name);

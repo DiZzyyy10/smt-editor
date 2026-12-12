@@ -840,6 +840,8 @@ export default {
         '残念ながら、ブラウザーやコンピューターが{webGlLink}ようです。この技術はスモウルビー3.0の実行に必須です。',
     'gui.smalruby3.alerts.convertRubyToBlocksError':
         'ルビーからコードに変換できませんでした。ルビーを修正してください！',
+    'gui.smalruby3.alerts.multitaskConflict':
+        '複数のスクリプトで同じ変数に違う初期値が設定されています。実行する前に値をそろえてください。',
     'gui.alerts.cannotExecuteLine': 'この行は実行できません。',
 
     'gui.smalruby3.telemetryOptIn.label': 'スモウルビーを改善するための利用状況の報告',
