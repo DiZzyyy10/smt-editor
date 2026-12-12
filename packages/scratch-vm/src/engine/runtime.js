@@ -1081,8 +1081,33 @@ class Runtime extends EventEmitter {
             return this._convertButtonForScratchBlocks(blockInfo);
         }
 
+        // === Smalruby: Start of palette label ===
+        if (blockInfo.blockType === BlockType.LABEL) {
+            return this._convertLabelForScratchBlocks(blockInfo);
+        }
+        // === Smalruby: End of palette label ===
+
         return this._convertBlockForScratchBlocks(blockInfo, categoryInfo);
     }
+
+    // === Smalruby: Start of palette label ===
+    /**
+     * Convert a label (a text header in the palette) for scratch-blocks.
+     * @param {ExtensionBlockMetadata} labelInfo - the label to convert
+     * @property {string} text - the header text
+     * @returns {ConvertedBlockInfo} - the converted & original label information
+     * @private
+     */
+    _convertLabelForScratchBlocks (labelInfo) {
+        const extensionMessageContext = this.makeMessageContextForTarget();
+        const text = String(maybeFormatMessage(labelInfo.text, extensionMessageContext))
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return {
+            info: labelInfo,
+            xml: `<label text="${text}"></label>`
+        };
+    }
+    // === Smalruby: End of palette label ===
 
     /**
      * Convert ExtensionBlockMetadata into scratch-blocks JSON & XML, and generate a proxy function.

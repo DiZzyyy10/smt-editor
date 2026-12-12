@@ -424,6 +424,9 @@ class ExtensionManager {
                 log.warn(`Ignoring function "${blockInfo.func}" for event block ${blockInfo.opcode}`);
             }
             break;
+        // === Smalruby: Start of palette label ===
+        case BlockType.LABEL:
+        // === Smalruby: End of palette label ===
         case BlockType.BUTTON:
             if (blockInfo.opcode) {
                 log.warn(`Ignoring opcode "${blockInfo.opcode}" for button with text: ${blockInfo.text}`);

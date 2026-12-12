@@ -8,6 +8,13 @@ const BlockType = {
      */
     BOOLEAN: 'Boolean',
 
+    // === Smalruby: Start of palette label ===
+    /**
+     * A text header in the palette (not an actual block), e.g. the class name above a class's blocks
+     */
+    LABEL: 'label',
+    // === Smalruby: End of palette label ===
+
     /**
      * A button (not an actual block) for some special action, like making a variable
      */
