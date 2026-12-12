@@ -452,6 +452,38 @@ class UnifiedAPI {
                         }
                     }
                 },
+                // sprintf("%02d:%02d", a, b): a format and up to four values. The values are number slots (a
+                // typed 5 is the number 5); a string, a variable or an expression can be dropped in instead.
+                {
+                    opcode: 'sprintf',
+                    text: formatMessage({
+                        id: 'unifiedapi.sprintf',
+                        default: 'sprintf [FORMAT] [A1] [A2] [A3] [A4]'
+                    }),
+                    blockType: BlockType.REPORTER,
+                    arguments: {
+                        FORMAT: {
+                            type: ArgumentType.STRING,
+                            defaultValue: '%02d'
+                        },
+                        A1: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: 5
+                        },
+                        A2: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: ''
+                        },
+                        A3: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: ''
+                        },
+                        A4: {
+                            type: ArgumentType.NUMBER,
+                            defaultValue: ''
+                        }
+                    }
+                },
 	    ],
             menus: {
                 menuGPIOdirection:  { acceptReporters: false, items: createMenuItems('menuGPIOdirection') },
@@ -477,6 +509,7 @@ class UnifiedAPI {
     i2c_init () {}
     i2c_write () {}
     i2c_read () {}
+    sprintf () {}
     uart_init () {}
     uart_puts () {}    
     uart_gets () {}    

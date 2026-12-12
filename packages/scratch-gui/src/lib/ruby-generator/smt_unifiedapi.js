@@ -210,6 +210,25 @@ export default function (Generator) {
         return [`${num}.to_i(16)`, Generator.ORDER_ATOMIC];
     };
 
+    // sprintf("%02d:%02d", a, b). Each slot prints as what it holds (a number field a number, a text field a string,
+    // a dropped block itself); a value slot whose own field is empty is left out.
+    Generator.unifiedapi_sprintf = function (block) {
+        const format = Generator.valueToCode(block, 'FORMAT', Generator.ORDER_NONE) || '""';
+        const isEmptyField = name => {
+            const input = Generator.getInputs(block)[name];
+            if (!input) return true;
+            if (input.block && input.block !== input.shadow) return false;
+            const field = Generator.getBlock(input.shadow);
+            const fields = field && field.fields;
+            const value = fields && (fields.NUM || fields.TEXT);
+            return !value || String(value.value).trim() === '';
+        };
+        const values = ['A1', 'A2', 'A3', 'A4']
+            .filter(name => !isEmptyField(name))
+            .map(name => Generator.valueToCode(block, name, Generator.ORDER_NONE));
+        return [`sprintf(${[format].concat(values).join(', ')})`, Generator.ORDER_FUNCTION_CALL];
+    };
+
     Generator.unifiedapi_tools = function (block) {
         const str = Generator.valueToCode(block, 'STR', Generator.ORDER_NONE) || null;
         const tool =
