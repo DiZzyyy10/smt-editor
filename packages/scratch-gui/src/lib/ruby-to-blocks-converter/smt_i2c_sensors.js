@@ -85,3 +85,5 @@ const SmT_I2C_Sensors_Converter = {
 }
 
 export default SmT_I2C_Sensors_Converter;
+// the sensor names, for the pasted-class blocks (a pasted class of the same name replaces these blocks)
+export {I2C_SENSORS};

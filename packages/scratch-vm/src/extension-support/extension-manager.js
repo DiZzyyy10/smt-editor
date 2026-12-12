@@ -39,7 +39,8 @@ const builtinExtensions = {
     peripherals:() => require('../extensions/smt_peripherals'),
     m5unified:  () => require('../extensions/smt_m5unified'),
     unifiedapi2: () => require('../extensions/smt_unifiedapi2'),
-    peripherals2:() => require('../extensions/smt_peripherals2')    
+    peripherals2:() => require('../extensions/smt_peripherals2'),
+    userclass:  () => require('../extensions/smt_userclass')
     // === Smalruby: End of builtin extension entries ===
 };
 

@@ -962,6 +962,22 @@ export default {
         '「{ SOURCE }」— シンボルは +、-、*、/ などのけいさんにはつかえません。\n{ SUGGESTION } のように .to_s するとけいさんにつかえます。',
     'gui.smalruby3.rubyToBlocksConverter.symbolCannotCompare':
         '「{ SOURCE }」— シンボルとシンボルいがいのあたいは >、<、>=、<= でくらべられません。\n== でくらべるか、.to_s でもじれつにへんかんしてください。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassHasNoMethod':
+        '「{ SOURCE }」— { CLASS } には { METHOD } のブロックがありません。\nつかえるメソッド: { METHODS }',
+    'gui.smalruby3.rubyToBlocksConverter.userClassShadowsBuiltIn':
+        'この { CLASS } は、プロジェクトにはりつけたクラスです。くみこみの { CLASS } のブロックのかわりになります。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassArgumentDoesNotFit':
+        '「{ SOURCE }」はブロックにいれられません。{ PARAM } には { KIND } をいれます。\nへんすうをつかうか、あたいをかえてください。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassNewNeedsVariable':
+        '「{ SOURCE }」— { CLASS }.new は へんすうにいれるときだけ ブロックになります。\nx = { CLASS }.new(...) を 1ぎょうにかいて、x をつかってください。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindText': 'もじれつ',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindNumber': 'かず',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindSymbol': 'シンボル',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindHandle': 'ハンドルめい（i2c、gpio13 など）',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindArray': 'かず・もじれつ・シンボルの はいれつ',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindOptions': 'osr_t: :x1 のような オプション',
+    'gui.smalruby3.rubyToBlocksConverter.userClassHasNoKey':
+        '「{ METHOD }」に「:{ KEY }」という キーは ありません。\nつかえる キー: { KEYS }',
     'gui.smalruby3.userClass.line': '{ LINE } ぎょうめ: { TEXT }',
     'gui.smalruby3.userClass.more': '…ほかに { COUNT } けん',
     'gui.smalruby3.userClass.returnNeedsType':
@@ -999,6 +1015,7 @@ export default {
     'gui.smalruby3.userClass.otherShape': '{ NAME } は べつの かたちの ブロックに なりました。これは ふるい ブロックです',
     'gui.smalruby3.userClass.lostParameter':
         '{ NAME } の ひきすう「{ PARAM }」は なくなりました。あたい { VALUE } は つかわれません',
+    'userclass.categoryName': 'クラス',
     'gui.smalruby3.prismError.expectedCloseArgs': '`)` がたりません。\n`)` をついかしてひきすうをとじてください。',
     'gui.smalruby3.prismError.expectedCloseArray': '`]` がたりません。\n`]` をついかしてはいれつをとじてください。',
     'gui.smalruby3.prismError.expectedCloseHash': '`}` がたりません。\n`}` をついかしてハッシュをとじてください。',

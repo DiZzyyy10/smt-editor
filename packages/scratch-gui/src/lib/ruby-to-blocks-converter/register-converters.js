@@ -45,9 +45,17 @@ import SmT_I2C_LCD_Converter from './smt_i2c_lcd';
 import SmT_Time_Converter from './smt_time';
 import SmT_Network_Converter from './smt_network';
 import SmT_SPI_SDcard_Converter from './smt_spi_sdcard';
+// === Smalruby: Start of user class blocks ===
+import UserClassConverter, {UserClassFallbackConverter} from './smt_userclass';
+// === Smalruby: End of user class blocks ===
 
 const registerConverters = function (converter) {
     [
+        // === Smalruby: Start of user class blocks ===
+        // First: handlers are asked in the order they are registered, and a pasted class has to win over the generic
+        // converters and over SmT's built-in classes of the same name (see smt_userclass.js).
+        UserClassConverter,
+        // === Smalruby: End of user class blocks ===
 	SmT_Utils_Converter,
 	SmT_GPIO_Converter,
 	SmT_PWM_Converter,
@@ -88,7 +96,11 @@ const registerConverters = function (converter) {
         SmalrubotS1Converter,
         MotionConverter,
         SensingConverter,
-        MyBlocksConverter
+        MyBlocksConverter,
+        // === Smalruby: Start of user class blocks ===
+        // Last: a call on an object of unknown class, only when no other converter claims it (see smt_userclass.js)
+        UserClassFallbackConverter
+        // === Smalruby: End of user class blocks ===
     ].forEach(x => x.register(converter));
 };
 
