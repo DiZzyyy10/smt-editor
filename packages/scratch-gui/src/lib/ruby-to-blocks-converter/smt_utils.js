@@ -67,18 +67,19 @@ const SmT_Utils_Converter = {
 
         // sprintf("%02d:%02d", a, b): a format and up to four values. Each value keeps what it is, so it prints back
         // the same: a number gets a number field, a string a text field, a symbol Smalruby's symbol block, a variable or
-        // an expression is dropped in. Another literal (nil, an array) has no field and is refused.
+        // an expression is dropped in. Unused slots and the slots under a dropped block take text, like the palette's.
+        // Another literal (nil, an array) has no field and is refused.
         const putSprintfValue = (block, name, arg, node) => {
             if (typeof arg === 'undefined' || arg === null) {
-                converter.addNumberInput(block, name, 'math_number', '', '');
+                converter.addTextInput(block, name, '', '');
             } else if (!arg._isPrimitive) {
-                converter.addNumberInput(block, name, 'math_number', arg, '');
+                converter.addTextInput(block, name, arg, '');
             } else if (arg.type === 'int' || arg.type === 'float') {
                 converter.addNumberInput(block, name, 'math_number', arg, '');
             } else if (arg.type === 'str') {
                 converter.addTextInput(block, name, String(arg.value), '');
             } else if (arg.type === 'sym') {
-                converter.addNumberInput(block, name, 'math_number', converter._symbolToBlock(arg.value, arg.node), '');
+                converter.addTextInput(block, name, converter._symbolToBlock(arg.value, arg.node), '');
             } else {
                 throw new Error(`"${converter._getSource(node)}": a ${arg.type} cannot be a value of the sprintf block`);
             }

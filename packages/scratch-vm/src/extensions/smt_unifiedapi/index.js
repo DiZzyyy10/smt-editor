@@ -452,8 +452,9 @@ class UnifiedAPI {
                         }
                     }
                 },
-                // sprintf("%02d:%02d", a, b): a format and up to four values. The values are number slots (a
-                // typed 5 is the number 5); a string, a variable or an expression can be dropped in instead.
+                // sprintf("%02d:%02d", a, b): a format and up to four values. The values are text slots, so that
+                // both "ab" and 5 can be typed; the Ruby generator reads the format to decide which gets quotes.
+                // A variable or an expression can be dropped in instead.
                 {
                     opcode: 'sprintf',
                     text: formatMessage({
@@ -467,19 +468,19 @@ class UnifiedAPI {
                             defaultValue: '%02d'
                         },
                         A1: {
-                            type: ArgumentType.NUMBER,
-                            defaultValue: 5
+                            type: ArgumentType.STRING,
+                            defaultValue: '5'
                         },
                         A2: {
-                            type: ArgumentType.NUMBER,
+                            type: ArgumentType.STRING,
                             defaultValue: ''
                         },
                         A3: {
-                            type: ArgumentType.NUMBER,
+                            type: ArgumentType.STRING,
                             defaultValue: ''
                         },
                         A4: {
-                            type: ArgumentType.NUMBER,
+                            type: ArgumentType.STRING,
                             defaultValue: ''
                         }
                     }

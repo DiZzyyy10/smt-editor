@@ -210,8 +210,9 @@ export default function (Generator) {
         return [`${num}.to_i(16)`, Generator.ORDER_ATOMIC];
     };
 
-    // sprintf("%02d:%02d", a, b). Each slot prints as what it holds (a number field a number, a text field a string,
-    // a dropped block itself); a value slot whose own field is empty is left out.
+    // sprintf("%02d:%02d", a, b). A value slot whose own field is empty is left out. A number field prints a number and
+    // a dropped block prints itself. Text typed into a slot prints as a number when its specifier in the format is a
+    // numeric one and the text is a number, and as a string otherwise.
     Generator.unifiedapi_sprintf = function (block) {
         const format = Generator.valueToCode(block, 'FORMAT', Generator.ORDER_NONE) || '""';
         const isEmptyField = name => {
@@ -223,9 +224,30 @@ export default function (Generator) {
             const value = fields && (fields.NUM || fields.TEXT);
             return !value || String(value.value).trim() === '';
         };
+        // the field of the block's own slot, or null when a block was dropped in
+        const typedField = name => {
+            const input = Generator.getInputs(block)[name];
+            if (!input || (input.block && input.block !== input.shadow)) return null;
+            const shadow = Generator.getBlock(input.shadow);
+            return shadow && shadow.fields && shadow.fields.TEXT;
+        };
+        // one letter per value the format asks for, e.g. ['s', 'd'] for "%s %02d"
+        const formatField = typedField('FORMAT');
+        const specifiers = (String(formatField ? formatField.value : '')
+            .replace(/%%/g, '')
+            .match(/%[-+ #0-9.]*[a-z]/gi) || []).map(specifier => specifier.slice(-1));
+        const printValue = (name, specifier) => {
+            const field = typedField(name);
+            const text = field ? String(field.value).trim() : '';
+            if (/^[bdiuxefg]$/i.test(specifier) && /^-?(0x[0-9a-f]+|\d+(\.\d+)?)$/i.test(text)) {
+                // "08" is not a number in Ruby
+                return text.replace(/^(-?)0+(?=\d)/, '$1');
+            }
+            return Generator.valueToCode(block, name, Generator.ORDER_NONE);
+        };
         const values = ['A1', 'A2', 'A3', 'A4']
             .filter(name => !isEmptyField(name))
-            .map(name => Generator.valueToCode(block, name, Generator.ORDER_NONE));
+            .map((name, index) => printValue(name, specifiers[index]));
         return [`sprintf(${[format].concat(values).join(', ')})`, Generator.ORDER_FUNCTION_CALL];
     };
 
