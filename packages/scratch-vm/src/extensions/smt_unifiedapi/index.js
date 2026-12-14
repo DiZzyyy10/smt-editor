@@ -452,6 +452,37 @@ class UnifiedAPI {
                         }
                     }
                 },
+                // 値の入力欄には文字列も数も入力できる
+                {
+                    opcode: 'sprintf',
+                    text: formatMessage({
+                        id: 'unifiedapi.sprintf',
+                        default: 'sprintf [FORMAT] [A1] [A2] [A3] [A4]'
+                    }),
+                    blockType: BlockType.REPORTER,
+                    arguments: {
+                        FORMAT: {
+                            type: ArgumentType.STRING,
+                            defaultValue: '%02d'
+                        },
+                        A1: {
+                            type: ArgumentType.STRING,
+                            defaultValue: '5'
+                        },
+                        A2: {
+                            type: ArgumentType.STRING,
+                            defaultValue: ''
+                        },
+                        A3: {
+                            type: ArgumentType.STRING,
+                            defaultValue: ''
+                        },
+                        A4: {
+                            type: ArgumentType.STRING,
+                            defaultValue: ''
+                        }
+                    }
+                },
 	    ],
             menus: {
                 menuGPIOdirection:  { acceptReporters: false, items: createMenuItems('menuGPIOdirection') },
@@ -477,6 +508,7 @@ class UnifiedAPI {
     i2c_init () {}
     i2c_write () {}
     i2c_read () {}
+    sprintf () {}
     uart_init () {}
     uart_puts () {}    
     uart_gets () {}    

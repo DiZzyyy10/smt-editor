@@ -935,6 +935,55 @@ export default {
         '「{ SOURCE }」— シンボルは +、-、*、/ などの計算には使えません。\n{ SUGGESTION } のように .to_s すると計算に使えます。',
     'gui.smalruby3.rubyToBlocksConverter.symbolCannotCompare':
         '「{ SOURCE }」— シンボルとシンボル以外の値は >、<、>=、<= で比較できません。\n== で比較するか、.to_s で文字列に変換してください。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassHasNoMethod':
+        '「{ SOURCE }」— { CLASS } には { METHOD } のブロックがありません。\n使えるメソッド: { METHODS }',
+    'gui.smalruby3.rubyToBlocksConverter.userClassShadowsBuiltIn':
+        'この { CLASS } は、プロジェクトに貼り付けたクラスです。組み込みの { CLASS } のブロックのかわりになります。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassArgumentDoesNotFit':
+        '「{ SOURCE }」はブロックに入れられません。{ PARAM } には { KIND } を入れます。\n変数を使うか、値を変えてください。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassNewNeedsVariable':
+        '「{ SOURCE }」— { CLASS }.new は変数に入れるときだけブロックになります。\nx = { CLASS }.new(...) を 1 行に書いて、x を使ってください。',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindText': '文字列',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindNumber': '数',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindSymbol': 'シンボル',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindHandle': 'ハンドル名（i2c、gpio13 など）',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindArray': '数・文字列・シンボルの配列',
+    'gui.smalruby3.rubyToBlocksConverter.userClassKindOptions': 'osr_t: :x1 のようなオプション',
+    'gui.smalruby3.rubyToBlocksConverter.userClassHasNoKey':
+        '「{ METHOD }」に「:{ KEY }」というキーはありません。\n使えるキー: { KEYS }',
+    'gui.smalruby3.userClass.line': '{ LINE } 行目: { TEXT }',
+    'gui.smalruby3.userClass.more': '…ほかに { COUNT } 件',
+    'gui.smalruby3.userClass.returnNeedsType': '{ NAME } の上の @return に型がありません。[Float] のように書いてください',
+    'gui.smalruby3.userClass.notOneSlot':
+        '{ TAG } [{ TYPES }] は 1 つの入力欄にできません。型を 1 つだけ書いてください',
+    'gui.smalruby3.userClass.notAParameter': '@param { PARAM } という引数は { NAME } にありません',
+    'gui.smalruby3.userClass.objectMethod': 'def { NAME } は使えません',
+    'gui.smalruby3.userClass.noSlot': '{ NAME }: * や & の付いた引数には入力欄がありません',
+    'gui.smalruby3.userClass.attrWriter':
+        'attr_writer :{ NAME } はボードの mruby/c にありません。attr_accessor を使ってください',
+    'gui.smalruby3.userClass.notOnBoard': '{ NAME } は mruby/c にありません',
+    'gui.smalruby3.userClass.structMembers': '{ NAME } は mruby/c にないので、メンバーのブロックはできません',
+    'gui.smalruby3.userClass.structConstant': '{ NAME } = Struct.new は mruby/c にないので、ブロックはできません',
+    'gui.smalruby3.userClass.superclassNotAName': '親クラス { NAME } はクラス名ではないので、ブロックはできません',
+    'gui.smalruby3.userClass.singletonClass': 'class << self はボードで動きません。def self.name を使ってください',
+    'gui.smalruby3.userClass.alias': 'alias { NAME } のブロックはできません。def を使ってください',
+    'gui.smalruby3.userClass.classVariable': '{ NAME }（クラス変数）は mruby/c にありません',
+    'gui.smalruby3.userClass.innerClass': '{ CLASS } の中の class { NAME } のブロックはできません',
+    'gui.smalruby3.userClass.moduleMethods': '{ NAME }: このモジュールのメソッドのブロックはできません',
+    'gui.smalruby3.userClass.superclassUnknown': '親クラス { NAME } が貼り付けられていません',
+    'gui.smalruby3.userClass.superclassCycle': '{ NAME } は { PARENT } を通して自分自身を継承しています',
+    'gui.smalruby3.userClass.superclassOrder': '{ PARENT } を { NAME } より前に書いてください（上から順に読まれます）',
+    'gui.smalruby3.userClass.builtInName': '{ NAME } は SmT とボードに最初からあるクラスです。別の名前を付けてください',
+    'gui.smalruby3.userClass.classNameUnderscore': '{ NAME }: クラス名に「__」を入れたり、最後を「_」にしたりできません',
+    'gui.smalruby3.userClass.replacesSensor':
+        'Ruby をブロックにするとき、最初からある { NAME } のかわりにこのクラスのブロックになります',
+    'gui.smalruby3.userClass.alsoBuiltIn': '{ NAME } は SmT にもあります。このクラスのメソッドは、このクラスのブロックになります',
+    'gui.smalruby3.userClass.oldParameters': '{ NAME }: 引数が古いままのブロックが { COUNT } 個あります',
+    'gui.smalruby3.userClass.noBlockAnyMore': '{ NAME } のブロックはなくなりました',
+    'gui.smalruby3.userClass.otherShape': '{ NAME } は別の形のブロックになりました。これは古いブロックです',
+    'gui.smalruby3.userClass.lostParameter':
+        '{ NAME } の引数「{ PARAM }」はなくなりました。値 { VALUE } は使われません',
+    'userclass.categoryName': 'クラス',
     'gui.smalruby3.prismError.expectedCloseArgs': '`)` が足りません。\n`)` を追加して引数を閉じてください。',
     'gui.smalruby3.prismError.expectedCloseArray': '`]` が足りません。\n`]` を追加して配列を閉じてください。',
     'gui.smalruby3.prismError.expectedCloseHash': '`}` が足りません。\n`}` を追加してハッシュを閉じてください。',

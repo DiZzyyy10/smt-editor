@@ -117,6 +117,7 @@ upstream ファイルに追加した Smalruby 固有コードのマーカー一�
 | `src/containers/blocks.jsx` | palette-toggle initial render | `componentDidMount` 末尾で `_applyPaletteVisibility` を呼び `forceUpdate()` を起動。`this.workspace` はインスタンス変数なので `inject()` 後に再レンダーが走らず、初回 `render()` で workspace=null のまま PaletteToggle がスキップされる問題への対応 (issue #695) |
 | `src/containers/blocks.jsx` | iOS flyout touch bleed fix | MobileGui (SP) で「ブロックを作る」タップ時に iOS の SVG タッチイベントが「変数を作る」にも伝播する問題の修正。`handlePromptStart` を 50ms 遅延して `externalProcedureDefCallback` が先に呼ばれた場合にキャンセル (issue #698) |
 | `src/containers/blocks.jsx` | DNCL block filtering | `shouldComponentUpdate` に `dnclMode` を追加して日本語モード切り替え時に即時再レンダリングを保証。import・`getToolboxXML` 内フィルター・`mapStateToProps` への `dnclMode` 追加も含む |
+| `src/containers/blocks.jsx` | user class blocks（`SmT:` マーカー） | `attachVM` から `installUserClassSync(vm)` を呼び、ステージのコメントに書いたクラスのテキストとパレットのブロックを同期する。`setLocale` から `setUserClassLanguage` を呼び、警告の言語を切り替える。仕様は `docs/user-class/README.md` |
 | `src/containers/blocks.jsx` | stale block delete event guard | scratch-blocks v2 の非同期イベント配送で、ワークスペースリロードを跨いで届いた stale な delete イベントが VM のスクリプトを消す問題のガード。`attachVM` で `vm.blockListener` を `createStaleBlockDeleteGuard` でラップ (issue #710)。import も含む |
 | `src/containers/blocks.jsx` | Ruby-converted toolbox update deferral | `onWorkspaceUpdate` の fromRuby 分岐の `updateToolbox()` を `Events.disable()` 窓の外 (finally 後) へ移動。窓内では flyout 再構築の create イベントが破棄され、新規変数が `runtime.monitorBlocks` / `flyoutBlocks` に登録されずモニタチェックボックスが無反応になる問題の修正 (issue #719)。フラグ宣言部と実行部の 2 箇所 |
 | `src/containers/blocks.jsx` | extension category flyout scroll | `handleExtensionAdded` 末尾で `_pendingScrollToCategoryId` をセット。scratch-blocks v1 は追加カテゴリへ自動でフォーカスしたが v2 continuous toolbox はしないため、post-rebuild で新カテゴリへスクロールさせる (Issue #749 の v13.7.2 再整合で `setBlockStyle` 復元と共存) |
@@ -147,6 +148,19 @@ upstream ファイルに追加した Smalruby 固有コードのマーカー一�
 > ため本表の対象外（旧エントリは削除済み。固有ファイル内のマーカーは取り外し可能拡張の
 > 分離用で、`.claude/rules/code-style.md` 参照）。
 
+## SmT が Smalruby のファイルに入れた変更（SmT fork 用）
+
+上の表は Scratch（upstream）のファイルだけを扱う。SmT は Smalruby の fork なので、Smalruby から取り込む
+（同期する）ときにぶつかりうる、Smalruby のファイルへの SmT の変更をここに並べる。どれも
+`// === SmT: Start of <名前> ===` / `End` で囲んである（Smalruby 本体の `Smalruby:` マーカーと区別するため）。
+
+| ファイル | 名前 | 説明 |
+|----------|------|------|
+| `src/lib/ruby-to-blocks-converter/ast-handlers/assignments.js` | stray block after a local assignment | `x = 値` の変換で `x=` メソッド呼び出しを試して失敗したとき、1 回目の値の変換で作ったブロックを捨てる（`_restoreContext`）。無いと `x = Dog.new(...)` / `i2c = I2C.new` の値ブロックがどこにも繋がらないまま project に残る（Smalruby 本体のバグ。SmT 内だけで直している） |
+| `src/lib/ruby-to-blocks-converter/ast-handlers/expressions.js` | unknown method on a pasted class | 貼り付けクラスに無いメソッドを呼んだとき「Dog has no block for fly」のエラーにする（`docs/user-class/README.md`） |
+| `src/lib/ruby-to-blocks-converter/index.js`, `ast-handlers/core.js` | unused value of a pasted class | 変換の最後に、どこにも繋がっていない貼り付けクラスの値ブロックをエラーにする（`rejectUnusedValue`）。`core.js` はそのメッセージを export するだけ |
+| `src/lib/ruby-to-blocks-converter/register-converters.js` | user class blocks | 貼り付けクラスのコンバーターを最初に、フォールバックを最後に登録する（ハンドラは登録順に試される） |
+
 ## 機械検査（upstream マージ時に必ず実行）
 
 表は人手で更新するため漏れうる。マージ時は grep での機械検査を併用すること:
@@ -154,12 +168,12 @@ upstream ファイルに追加した Smalruby 固有コードのマーカー一�
 ```bash
 cd packages/scratch-gui
 # 1. Start/End ペア整合（数が一致すること）
-grep -rl 'Smalruby: Start' src/ webpack.config.js eslint.config.mjs | \
-  while read f; do s=$(grep -c 'Smalruby: Start' "$f"); e=$(grep -c 'Smalruby: End' "$f"); \
+grep -rlE '(Smalruby|SmT): Start' src/ webpack.config.js eslint.config.mjs | \
+  while read f; do s=$(grep -cE '(Smalruby|SmT): Start' "$f"); e=$(grep -cE '(Smalruby|SmT): End' "$f"); \
   [ "$s" != "$e" ] && echo "MISMATCH $f: Start=$s End=$e"; done
 # 2. マーカー持ちファイルが本表に載っているか（NOT_IN_DOC のうち
 #    .prettierignore ホワイトリスト対象 = Smalruby 固有ファイルは載せなくてよい）
-grep -rl 'Smalruby: Start' src/ webpack.config.js eslint.config.mjs | \
+grep -rlE '(Smalruby|SmT): Start' src/ webpack.config.js eslint.config.mjs | \
   while read f; do grep -q "$f" ../../docs/maintenance/smalruby-markers-gui.md || echo "NOT_IN_DOC: $f"; done
 ```
 

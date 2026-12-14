@@ -1081,8 +1081,32 @@ class Runtime extends EventEmitter {
             return this._convertButtonForScratchBlocks(blockInfo);
         }
 
+        // === SmT: Start of palette label ===
+        if (blockInfo.blockType === BlockType.LABEL) {
+            return this._convertLabelForScratchBlocks(blockInfo);
+        }
+        // === SmT: End of palette label ===
+
         return this._convertBlockForScratchBlocks(blockInfo, categoryInfo);
     }
+
+    // === SmT: Start of palette label ===
+    /**
+     * パレットの見出しを scratch-blocks 用の XML に変換する。
+     * @param {ExtensionBlockMetadata} labelInfo - 見出しの情報。
+     * @returns {ConvertedBlockInfo} 変換後の見出し。
+     * @private
+     */
+    _convertLabelForScratchBlocks (labelInfo) {
+        const extensionMessageContext = this.makeMessageContextForTarget();
+        const text = String(maybeFormatMessage(labelInfo.text, extensionMessageContext))
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        return {
+            info: labelInfo,
+            xml: `<label text="${text}"></label>`
+        };
+    }
+    // === SmT: End of palette label ===
 
     /**
      * Convert ExtensionBlockMetadata into scratch-blocks JSON & XML, and generate a proxy function.

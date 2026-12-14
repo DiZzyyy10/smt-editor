@@ -3,6 +3,9 @@ import _ from 'lodash';
 import {RubyToBlocksConverterError} from '../errors';
 import Primitive from '../primitive';
 import ExpressionsLiterals from './expressions-literals';
+// === SmT: Start of unknown method on a pasted class ===
+import {userClassMethodError} from '../smt_userclass';
+// === SmT: End of unknown method on a pasted class ===
 
 const messages = defineMessages({
     superNotSupportedInV1: {
@@ -201,6 +204,11 @@ const ExpressionHandlers = {
 
         if (!block) {
             this._restoreContext(saved);
+
+            // === SmT: Start of unknown method on a pasted class ===
+            const missingMethodError = userClassMethodError(this, node, receiver, name);
+            if (missingMethodError) throw missingMethodError;
+            // === SmT: End of unknown method on a pasted class ===
 
             const arithmeticOps = ['+', '-', '*', '/', '%', '**'];
             const comparisonOps = ['>', '<', '>=', '<='];

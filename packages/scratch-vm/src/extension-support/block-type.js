@@ -8,6 +8,11 @@ const BlockType = {
      */
     BOOLEAN: 'Boolean',
 
+    // === SmT: Start of palette label ===
+    /** パレットの見出し（ブロックではない）。 */
+    LABEL: 'label',
+    // === SmT: End of palette label ===
+
     /**
      * A button (not an actual block) for some special action, like making a variable
      */

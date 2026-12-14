@@ -157,6 +157,7 @@ src/lib/*
 !src/lib/ruby-generator/
 !src/lib/dncl/
 !src/lib/multitask-export/
+!src/lib/user-class/
 !src/lib/ruby-to-blocks-converter/
 !src/lib/settings/
 !src/lib/themes/

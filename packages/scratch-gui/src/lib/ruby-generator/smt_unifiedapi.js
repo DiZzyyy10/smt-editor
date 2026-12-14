@@ -210,6 +210,45 @@ export default function (Generator) {
         return [`${num}.to_i(16)`, Generator.ORDER_ATOMIC];
     };
 
+    // sprintf のブロック。空の入力欄は省略し、数にするか文字列にするかは書式から決める
+    Generator.unifiedapi_sprintf = function (block) {
+        const format = Generator.valueToCode(block, 'FORMAT', Generator.ORDER_NONE) || '""';
+        const isEmptyField = name => {
+            const input = Generator.getInputs(block)[name];
+            if (!input) return true;
+            if (input.block && input.block !== input.shadow) return false;
+            const field = Generator.getBlock(input.shadow);
+            const fields = field && field.fields;
+            const value = fields && (fields.NUM || fields.TEXT);
+            return !value || String(value.value).trim() === '';
+        };
+        // 直接入力された値を返す（ブロックが入っていれば null）
+        const typedField = name => {
+            const input = Generator.getInputs(block)[name];
+            if (!input || (input.block && input.block !== input.shadow)) return null;
+            const shadow = Generator.getBlock(input.shadow);
+            return shadow && shadow.fields && shadow.fields.TEXT;
+        };
+        // 書式から変換指定の文字を取り出す（"%s %02d" なら ['s', 'd']）
+        const formatField = typedField('FORMAT');
+        const specifiers = (String(formatField ? formatField.value : '')
+            .replace(/%%/g, '')
+            .match(/%[-+ #0-9.]*[a-z]/gi) || []).map(specifier => specifier.slice(-1));
+        const printValue = (name, specifier) => {
+            const field = typedField(name);
+            const text = field ? String(field.value).trim() : '';
+            if (/^[bdiuxefg]$/i.test(specifier) && /^-?(0x[0-9a-f]+|\d+(\.\d+)?)$/i.test(text)) {
+                // Ruby では "08" を数として書けないので、先頭の 0 を除く
+                return text.replace(/^(-?)0+(?=\d)/, '$1');
+            }
+            return Generator.valueToCode(block, name, Generator.ORDER_NONE);
+        };
+        const values = ['A1', 'A2', 'A3', 'A4']
+            .filter(name => !isEmptyField(name))
+            .map((name, index) => printValue(name, specifiers[index]));
+        return [`sprintf(${[format].concat(values).join(', ')})`, Generator.ORDER_FUNCTION_CALL];
+    };
+
     Generator.unifiedapi_tools = function (block) {
         const str = Generator.valueToCode(block, 'STR', Generator.ORDER_NONE) || null;
         const tool =

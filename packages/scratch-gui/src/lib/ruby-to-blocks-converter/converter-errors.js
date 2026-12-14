@@ -173,6 +173,64 @@ const messages = defineMessages({
             '\nUse == instead, or convert with .to_s.',
         description: 'Error message when a symbol is compared with non-symbol using >, <, >=, <=',
         id: 'gui.smalruby3.rubyToBlocksConverter.symbolCannotCompare'
+    },
+    userClassHasNoMethod: {
+        defaultMessage: '"{ SOURCE }" — { CLASS } has no block for { METHOD }.\nIt has blocks for: { METHODS }.',
+        description: 'Error message when a method that the pasted class does not define is called on its object',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassHasNoMethod'
+    },
+    userClassShadowsBuiltIn: {
+        defaultMessage: '{ CLASS } here is the class pasted into this project; it replaces the built-in { CLASS } blocks.',
+        description: 'Note added to the error above when the pasted class has the name of a built-in sensor',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassShadowsBuiltIn'
+    },
+    userClassArgumentDoesNotFit: {
+        defaultMessage: '"{ SOURCE }" cannot be put into the block: { PARAM } takes { KIND }.' +
+            '\nUse a variable, or change the value.',
+        description: 'Error message when a literal does not fit the slot of a pasted-class block',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassArgumentDoesNotFit'
+    },
+    userClassNewNeedsVariable: {
+        defaultMessage: '"{ SOURCE }" — { CLASS }.new has a block only when it is put into a variable.' +
+            '\nWrite x = { CLASS }.new(...) on a line of its own and use x.',
+        description: 'Error message when a pasted class is created somewhere other than a variable assignment',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassNewNeedsVariable'
+    },
+    userClassHasNoKey: {
+        defaultMessage: '{ METHOD } has no key :{ KEY }.\nIts keys are: { KEYS }',
+        description: 'Error message when a hash that a method of a pasted class returns has no such key',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassHasNoKey'
+    },
+    // userClassArgumentDoesNotFit の { KIND } に入る、入力欄の種類
+    userClassKindText: {
+        defaultMessage: 'a text',
+        description: 'Slot kind of a pasted-class block: text',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassKindText'
+    },
+    userClassKindNumber: {
+        defaultMessage: 'a number',
+        description: 'Slot kind of a pasted-class block: number',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassKindNumber'
+    },
+    userClassKindSymbol: {
+        defaultMessage: 'a symbol',
+        description: 'Slot kind of a pasted-class block: symbol',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassKindSymbol'
+    },
+    userClassKindHandle: {
+        defaultMessage: 'a handle name (i2c, gpio13, ...)',
+        description: 'Slot kind of a pasted-class block: hardware handle',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassKindHandle'
+    },
+    userClassKindArray: {
+        defaultMessage: 'an array of numbers, strings or symbols',
+        description: 'Slot kind of a pasted-class block: array',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassKindArray'
+    },
+    userClassKindOptions: {
+        defaultMessage: 'options such as osr_t: :x1',
+        description: 'Slot kind of a pasted-class block: options hash',
+        id: 'gui.smalruby3.rubyToBlocksConverter.userClassKindOptions'
     }
 });
 

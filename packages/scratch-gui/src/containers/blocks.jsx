@@ -54,6 +54,9 @@ import {DNCL_ALLOWED_BLOCKS} from '../lib/dncl/dncl-block-filter';
 // === Smalruby: Start of stale block delete event guard ===
 import {createStaleBlockDeleteGuard} from '../lib/stale-block-delete-guard';
 // === Smalruby: End of stale block delete event guard ===
+// === SmT: Start of user class blocks ===
+import {installUserClassSync, setUserClassLanguage} from '../lib/user-class';
+// === SmT: End of user class blocks ===
 
 const addFunctionListener = (object, property, callback) => {
     const oldFn = object[property];
@@ -441,6 +444,9 @@ class Blocks extends React.Component {
         }
 
         this.props.vm.setLocale(this.props.locale, this.props.messages)
+            // === SmT: Start of user class blocks ===
+            .then(() => setUserClassLanguage(this.props.vm, this.props.messages))
+            // === SmT: End of user class blocks ===
             .then(() => {
                 this.workspace.getFlyout().setRecyclingEnabled(false);
                 this.props.vm.refreshWorkspace();
@@ -574,6 +580,9 @@ class Blocks extends React.Component {
             createStaleBlockDeleteGuard(this.workspace, this.props.vm.blockListener)
         );
         // === Smalruby: End of stale block delete event guard ===
+        // === SmT: Start of user class blocks ===
+        installUserClassSync(this.props.vm, this.props.messages);
+        // === SmT: End of user class blocks ===
         this.flyoutWorkspace = this.workspace
             .getFlyout()
             .getWorkspace();

@@ -85,3 +85,5 @@ const SmT_I2C_Sensors_Converter = {
 }
 
 export default SmT_I2C_Sensors_Converter;
+// 貼り付けたクラスとの名前の重複を調べるために使う
+export {I2C_SENSORS};

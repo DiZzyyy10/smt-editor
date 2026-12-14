@@ -212,4 +212,7 @@ const CoreHandlers = {
     }
 };
 
+// === SmT: Start of unused value of a pasted class ===
+export {messages};
+// === SmT: End of unused value of a pasted class ===
 export default CoreHandlers;

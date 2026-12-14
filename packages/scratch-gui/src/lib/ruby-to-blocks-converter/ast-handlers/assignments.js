@@ -168,6 +168,10 @@ const AssignmentHandlers = {
             if (block) {
                 return block;
             }
+            // === SmT: Start of stray block after a local assignment ===
+            // `name=` の呼び出しとして試したときのブロックが残らないように、元の状態に戻す
+            this._restoreContext(saved);
+            // === SmT: End of stray block after a local assignment ===
         }
         const variable = this._lookupOrCreateVariable(varName);
         let rh = this.visit(valueNode);

@@ -45,9 +45,16 @@ import SmT_I2C_LCD_Converter from './smt_i2c_lcd';
 import SmT_Time_Converter from './smt_time';
 import SmT_Network_Converter from './smt_network';
 import SmT_SPI_SDcard_Converter from './smt_spi_sdcard';
+// === SmT: Start of user class blocks ===
+import UserClassConverter, {UserClassFallbackConverter} from './smt_userclass';
+// === SmT: End of user class blocks ===
 
 const registerConverters = function (converter) {
     [
+        // === SmT: Start of user class blocks ===
+        // 登録順に試されるので、貼り付けたクラスを優先するために最初に登録する
+        UserClassConverter,
+        // === SmT: End of user class blocks ===
 	SmT_Utils_Converter,
 	SmT_GPIO_Converter,
 	SmT_PWM_Converter,
@@ -88,7 +95,11 @@ const registerConverters = function (converter) {
         SmalrubotS1Converter,
         MotionConverter,
         SensingConverter,
-        MyBlocksConverter
+        MyBlocksConverter,
+        // === SmT: Start of user class blocks ===
+        // ほかのコンバーターが扱わない呼び出しだけを受け取るために最後に登録する
+        UserClassFallbackConverter
+        // === SmT: End of user class blocks ===
     ].forEach(x => x.register(converter));
 };
 

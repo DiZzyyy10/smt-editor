@@ -38,6 +38,7 @@ src/extensions/*
 !src/extensions/scratch3_g2s/
 !src/extensions/scratch3_tm2scratch/
 !src/extensions/smalruby_ruby/
+!src/extensions/smt_userclass/
 
 # Level 2: src/serialization/*
 src/serialization/*
