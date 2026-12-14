@@ -19,6 +19,14 @@ describe('readYard', () => {
         expect(read('# @return [Integer] the level', '# @return [nil] when off').returns).toEqual(['Integer', 'nil']);
     });
 
+    test('the text of the first @note is the label; later ones are ignored', () => {
+        expect(read('# Reads.', '# @note センサから値を読み取る', '# @note wait 15 ms', '# @return [Float]').note).toBe('センサから値を読み取る');
+        expect(read('# @note 温度を', '#   読む').note).toBe('温度を 読む');
+        expect(read('# @note "quoted"').note).toBe('"quoted"');
+        expect(read('# @note', '# @note second').note).toBe('');
+        expect(read('# @return [Float]').note).toBe('');
+    });
+
     test('a @return without a type is not a @return, and its line is known', () => {
         expect(read('# @return the weight')).toMatchObject({returns: null, untypedReturn: 9});
         expect(read('# @return []')).toMatchObject({returns: null, untypedReturn: 9});

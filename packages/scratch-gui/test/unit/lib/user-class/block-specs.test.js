@@ -35,6 +35,26 @@ describe('blockSpecsFor', () => {
         expect(total.shape).toBe('value');
     });
 
+    test('a @note goes in front of the normal name', () => {
+        const [ctor, read, key] = blockSpecsFor({
+            name: 'Imu',
+            ctor: {params: [], note: '準備する'},
+            methods: [{name: 'accel', params: [], kind: 'value', static: false, keys: ['x'], note: '加速度'}]
+        });
+        expect(ctor.text).toBe('準備する: [OBJ] = Imu.new');
+        expect(read.text).toBe('加速度: [OBJ].accel');
+        expect(key.text).toBe('加速度: [OBJ].accel [KEY]');
+        expect(read.opcode).toBe('userclass_Imu__accel__value');
+    });
+
+    test('a @note cannot make a slot', () => {
+        const text = note => blockSpecsFor({
+            name: 'A', ctor: null, methods: [{name: 'b', params: [], kind: 'value', static: false, note}]
+        })[1].text;
+        expect(text('温度 [OBJ]')).toBe('温度 ［OBJ］: [OBJ].b');
+        expect(text('50%10 %{BKY_X} 100%')).toBe('50％10 ％{BKY_X} 100%: [OBJ].b');
+    });
+
     test('a class method has no object slot', () => {
         const cls = {name: 'Util', ctor: null, methods: [
             {name: 'square', params: [param('x')], kind: 'value', static: true}

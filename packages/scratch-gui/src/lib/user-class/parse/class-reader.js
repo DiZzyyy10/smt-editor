@@ -128,14 +128,14 @@ export class ClassReader {
         const yard = readYard(this.commentLines, line);
         this.setSlots(yard, params, n.name);
         if (n.name === 'initialize' && !isStatic) {
-            this.iface.ctor = {params, line};
+            this.iface.ctor = {params, line, note: yard.note};
             this.initializeKeys = hashKeysInInitialize(n);
             return;
         }
         this.noteUntypedReturn(yard, n.name);
         this.entries.push({
             name: n.name, params, static: isStatic, returns: yard.returns, ivar: isStatic ? null : loneIvarOf(n),
-            docHidden: yard.isPrivate, visibilityHidden: hiddenByVisibility
+            docHidden: yard.isPrivate, visibilityHidden: hiddenByVisibility, note: yard.note
         });
     }
 
@@ -145,7 +145,8 @@ export class ClassReader {
         const yard = readYard(this.commentLines, line);
         this.noteUntypedReturn(yard, n.name);
         const common = {
-            static: false, returns: yard.returns, docHidden: yard.isPrivate, visibilityHidden: this.isPrivate
+            static: false, returns: yard.returns, docHidden: yard.isPrivate, visibilityHidden: this.isPrivate,
+            note: yard.note
         };
         // 代入する値の型は `@return` の型と同じ
         const value = {name: 'value', kind: 'req', default: null};
@@ -177,7 +178,7 @@ export class ClassReader {
         this.iface.hiddenMethods = this.entries.filter(isHidden).map(e => `${e.static ? 'self.' : ''}${e.name}`);
         this.iface.methods = this.entries.filter(e => !isHidden(e)).map(e => {
             const kind = e.setter ? 'command' : shapeOfReturn(e.returns);
-            return {name: e.name, params: e.params, kind, keys: this.keysOf(e, kind), static: e.static};
+            return {name: e.name, params: e.params, kind, keys: this.keysOf(e, kind), static: e.static, note: e.note};
         });
     }
 }

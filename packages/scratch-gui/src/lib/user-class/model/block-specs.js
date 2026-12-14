@@ -42,6 +42,14 @@ const makeSpec = fields => Object.assign({
     extensionOpcode: extensionOpcode(buildOpcode(fields.className, fields.member, fields.suffix))
 });
 
+// `@note` の文をブロック名の前に付ける。`[...]` や `%1` は入力欄として読まれるので全角にする
+const withNote = (note, text) => {
+    if (!note) return text;
+    const safe = note.replace(/\[/g, '［').replace(/\]/g, '］')
+        .replace(/%(?=[\d{])/g, '％');
+    return `${safe}: ${text}`;
+};
+
 /**
  * 1 つのクラスから作るブロックの一覧を返す。
  * @param {object} cls - クラスの情報（継承は解決済み）。
@@ -55,7 +63,7 @@ export const blockSpecsFor = cls => {
     specs.push(makeSpec({
         className, member: CONSTRUCTOR, suffix: 'new', role: 'new', shape: 'command', static: false,
         params: ctorParams,
-        text: `[OBJ] = ${className}.new ${ctorParams.map(paramLabel).join(' ')}`.trim(),
+        text: withNote(cls.ctor && cls.ctor.note, `[OBJ] = ${className}.new ${ctorParams.map(paramLabel).join(' ')}`.trim()),
         args: argsFor(className, false, ctorParams)
     }));
 
@@ -71,7 +79,7 @@ export const blockSpecsFor = cls => {
         if (isStatic) text = `${className}.${method.name} ${labels}`.trim();
         specs.push(makeSpec({
             className, member: method.name, suffix: suffixFor('call', shape, isStatic), role: 'call', shape,
-            static: isStatic, setter, params, text, args: argsFor(className, isStatic, params)
+            static: isStatic, setter, params, text: withNote(method.note, text), args: argsFor(className, isStatic, params)
         }));
 
         // ハッシュを返すメソッドには、キーを選ぶ `[OBJ].accel [KEY]` ブロックも作る
@@ -79,7 +87,7 @@ export const blockSpecsFor = cls => {
             const menuName = `${className}_${method.name}_keys`;
             specs.push(makeSpec({
                 className, member: method.name, suffix: 'key', role: 'key', shape: 'value', static: false,
-                keys: method.keys.slice(), text: `[OBJ].${method.name} [KEY]`,
+                keys: method.keys.slice(), text: withNote(method.note, `[OBJ].${method.name} [KEY]`),
                 args: Object.assign(argsFor(className, false, []), {
                     KEY: {default: method.keys[0], type: 'string', menu: menuName}
                 }),

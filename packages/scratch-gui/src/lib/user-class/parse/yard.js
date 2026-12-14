@@ -1,7 +1,7 @@
 // === SmT: メソッドの上の YARD タグを読み取る ===
 import {KEY_NAME} from './keys.js';
 
-// 読み取るタグは `@return`、`@param`、`@api private`、`@private` だけ
+// 読み取るタグは `@return`、`@param`、`@note`、`@api private`、`@private` だけ
 
 const TAG = /^#(\s*)@(\w+)(.*)$/;
 const INDENT = /^#(\s*)/;
@@ -57,7 +57,7 @@ const tagsAbove = (commentLines, line) => {
  * メソッドのすぐ上の YARD コメントを読み取る。
  * @param {Map<number, string>} commentLines - readCommentLines の結果。
  * @param {number} line - メソッドの行番号。
- * @returns {{isPrivate: boolean, returns: ?string[], untypedReturn: ?number, params: object[]}} 非公開かどうか、`@return` の型、型のない `@return` の行番号、`@param` の一覧。
+ * @returns {{isPrivate: boolean, returns: ?string[], untypedReturn: ?number, params: object[], note: string}} 非公開かどうか、`@return` の型、型のない `@return` の行番号、`@param` の一覧、最初の `@note` の文。
  */
 export const readYard = (commentLines, line) => {
     const tags = tagsAbove(commentLines, line);
@@ -73,11 +73,13 @@ export const readYard = (commentLines, line) => {
         .map(({tag, match}) => ({
             name: match[2] || match[3], types: splitTypes(match[1] || match[4] || ''), line: tag.line
         }));
+    const note = tags.find(tag => tag.name === 'note');
     return {
         isPrivate: tags.some(tag => tag.name === 'private' || (tag.name === 'api' && tag.text.trim() === 'private')),
         returns: returns.length > 0 ? returns : null,
         untypedReturn,
-        params
+        params,
+        note: note ? note.text.trim() : ''
     };
 };
 

@@ -77,7 +77,8 @@ export const syncUserClasses = async vm => {
     });
     resolveInheritance(classes);
 
-    const registry = buildRegistry({classes, errors, usedBlocks: usedBlocks(rt.targets)});
+    const used = usedBlocks(rt.targets);
+    const registry = buildRegistry({classes, errors, usedBlocks: used});
     const previous = getRegistry(rt);
     const changed = registry.signature !== (previous && previous.signature);
     setRegistry(rt, registry);
@@ -91,7 +92,9 @@ export const syncUserClasses = async vm => {
     } else if (loaded && changed) {
         await vm.extensionManager.refreshBlocks();
         // 配置済みのブロックは古い定義のままなので、描き直す
-        if (hasGhosts || registry.stale.length > 0) vm.emitWorkspaceUpdate();
+        const textOf = (from, opcode) => from && from.specs[opcode] && from.specs[opcode].text;
+        const renamed = used.some(({opcode}) => textOf(previous, opcode) !== textOf(registry, opcode));
+        if (hasGhosts || registry.stale.length > 0 || renamed) vm.emitWorkspaceUpdate();
     }
     return {registry, changed};
 };

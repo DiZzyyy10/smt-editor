@@ -1028,6 +1028,10 @@ class Blocks extends React.Component {
     handleBlocksInfoUpdate (categoryInfo) {
         // @todo Later we should replace this to avoid all the warnings from redefining blocks.
         this.handleExtensionAdded(categoryInfo);
+        // === SmT: Start of user class blocks ===
+        // ブロックの文字だけが変わったときは XML が同じなので、パレットを作り直す
+        if (categoryInfo.id === 'userclass' && this.props.isVisible) this.requestToolboxUpdate();
+        // === SmT: End of user class blocks ===
     }
     handleCategorySelected (categoryId) {
         const extension = extensionData.find(ext => ext.extensionId === categoryId);
