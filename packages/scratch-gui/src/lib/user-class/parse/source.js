@@ -1,10 +1,9 @@
-// === Smalruby: This file is Smalruby-specific (maps prism locations to text and lines) ===
+// === SmT: Prism の位置を文字列と行番号に変換する ===
 
 /**
- * Prism reports UTF-8 byte offsets and the pasted classes carry Japanese comments, so offsets must not be used
- * to index the JS string directly.
- * @param {string} source - Ruby source.
- * @returns {{slice: Function, lineOf: Function}} Helpers mapping Prism locations to text and 1-based lines.
+ * Prism の位置はバイト単位なので、日本語を含んでもずれないように変換する。
+ * @param {string} source - Ruby のソース。
+ * @returns {{slice: Function, lineOf: Function}} 文字列を取り出す関数と、行番号を返す関数。
  */
 export const makeSource = source => {
     const bytes = new TextEncoder().encode(source);

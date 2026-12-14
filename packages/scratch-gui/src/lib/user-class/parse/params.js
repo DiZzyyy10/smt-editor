@@ -1,12 +1,11 @@
-// === Smalruby: This file is Smalruby-specific (reads the parameters of a def) ===
+// === SmT: def の引数を読み取る ===
 import {RequiredKeywordParameterNode} from '@ruby/prism/src/nodes.js';
 
 /**
- * The parameters of a def, in the order they are written.
- * @param {object} def - Prism DefNode.
- * @param {{slice: Function}} src - Source helpers, to read a default as text.
- * @returns {{name: string, kind: string, default: ?string}[]} `kind` is req, opt, rest, key, keyreq, keyrest or block;
- *     `default` is the text of the default value of an opt or key parameter.
+ * def の引数を書かれた順に返す。
+ * @param {object} def - Prism の DefNode。
+ * @param {{slice: Function}} src - makeSource の結果。
+ * @returns {{name: string, kind: string, default: ?string}[]} `kind` は req、opt、rest、key、keyreq、keyrest、block のいずれか。
  */
 export const paramsOf = (def, src) => {
     const p = def.parameters;
@@ -29,8 +28,8 @@ export const paramsOf = (def, src) => {
 };
 
 /**
- * Splat, double splat and block parameters have no slot in a block.
- * @param {{kind: string}[]} params - Parameters from paramsOf.
- * @returns {boolean} true when one of them has no slot.
+ * 入力欄を作れない引数（`*args`、`**opts`、`&block`）があるかを判定する。
+ * @param {{kind: string}[]} params - paramsOf の結果。
+ * @returns {boolean} あれば true。
  */
 export const hasUnslottedParams = params => params.some(p => ['rest', 'keyrest', 'block'].includes(p.kind));

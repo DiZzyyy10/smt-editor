@@ -1,10 +1,10 @@
-// === Smalruby: This file is Smalruby-specific (small helpers for reading prism nodes of a pasted class) ===
+// === SmT: Prism のノードを読む補助関数 ===
 import {BeginNode} from '@ruby/prism/src/nodes.js';
 
 /**
- * The text of a symbol (or string) node.
- * @param {object} node - Prism SymbolNode or StringNode.
- * @returns {string} The text without the colon or the quotes.
+ * シンボルや文字列の中身を返す。
+ * @param {object} node - SymbolNode または StringNode。
+ * @returns {string} コロンや引用符を除いた文字列。
  */
 export const symbolText = node => {
     const u = node.unescaped;
@@ -12,9 +12,9 @@ export const symbolText = node => {
 };
 
 /**
- * The statements of a def, class or module body. A body with `rescue` is a BeginNode around the statements.
- * @param {?object} body - The `body` of a prism DefNode, ClassNode or ModuleNode.
- * @returns {object[]} The statements, in order.
+ * def、class、module の中の文を返す（`rescue` がある場合も含む）。
+ * @param {?object} body - ノードの `body`。
+ * @returns {object[]} 文の一覧。
  */
 export const bodyStatements = body => {
     if (!body) return [];
@@ -23,7 +23,8 @@ export const bodyStatements = body => {
 };
 
 /**
- * @param {object} def - Prism DefNode.
- * @returns {object[]} The statements of its body.
+ * def の中の文を返す。
+ * @param {object} def - Prism の DefNode。
+ * @returns {object[]} 文の一覧。
  */
 export const statementsOf = def => bodyStatements(def.body);

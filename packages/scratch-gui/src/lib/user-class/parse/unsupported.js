@@ -1,4 +1,4 @@
-// === Smalruby: This file is Smalruby-specific (finds what a pasted class uses that gets no block, or has no board) ===
+// === SmT: ブロックにできない書き方を見つける ===
 import {
     AliasMethodNode,
     CallNode,
@@ -14,18 +14,12 @@ import {
 } from '@ruby/prism/src/nodes.js';
 import {messages, translate} from '../messages.js';
 
-/**
- * What the parser cannot turn into blocks, and what mruby/c on the board does not have, said once and plainly. The text
- * of a class always goes to the board unchanged, so a warning here means "no block for this", or "the board will refuse
- * this". What the board lacks was read from the vendored mruby/c 3.4.0 source (src/vm.c, src/c_object.c): class
- * variables and `class << self` are not implemented, and there is no Struct, Comparable, Enumerable, define_method,
- * alias_method, module_function or private_class_method.
- */
+// mruby/c にないものは mruby/c 3.4.0 のソースで確認した
 
-// constants that are not defined on the board
+// mruby/c にない定数
 const MISSING_CONSTANTS = ['Struct', 'Comparable', 'Enumerable'];
 
-// calls in a class body that do not exist on the board
+// mruby/c にないメソッド
 const MISSING_CALLS = ['define_method', 'alias_method', 'module_function', 'private_class_method'];
 
 const CLASS_VARIABLE_WRITES = [
@@ -35,10 +29,10 @@ const CLASS_VARIABLE_WRITES = [
 const isConstant = node => node instanceof ConstantReadNode || node instanceof ConstantPathNode;
 
 /**
- * The superclass of a class, when it is not a plain class name (`class Pt < Struct.new(:x, :y)`).
- * @param {object} superclass - Prism node.
- * @param {Function} slice - Source text of a location.
- * @returns {string} What to tell the author.
+ * クラス名ではない親クラス（`Struct.new(:x)` など）の警告文を返す。
+ * @param {object} superclass - Prism のノード。
+ * @param {Function} slice - ソースの文字列を取り出す関数。
+ * @returns {string} 警告文。
  */
 export const describeSuperclass = (superclass, slice) => {
     const text = slice(superclass.location);
@@ -49,11 +43,11 @@ export const describeSuperclass = (superclass, slice) => {
 };
 
 /**
- * A statement directly in a class body that gets no block, or that the board does not have.
- * @param {object} node - Prism node of the statement.
- * @param {string} className - Name of the class.
- * @param {Function} slice - Source text of a location.
- * @returns {?string} What to tell the author, or null.
+ * クラスの中の、ブロックにできない文の警告文を返す。
+ * @param {object} node - Prism のノード。
+ * @param {string} className - クラス名。
+ * @param {Function} slice - ソースの文字列を取り出す関数。
+ * @returns {?string} 警告文。問題なければ null。
  */
 export const describeClassStatement = (node, className, slice) => {
     if (node instanceof SingletonClassNode) return translate(messages.singletonClass);
@@ -75,10 +69,10 @@ export const describeClassStatement = (node, className, slice) => {
 };
 
 /**
- * A statement outside any class that makes something class-like the parser does not read.
- * @param {object} node - Prism node of the statement.
- * @param {Function} slice - Source text of a location.
- * @returns {?string} What to tell the author, or null.
+ * クラスの外の `Point = Struct.new(...)` の警告文を返す。
+ * @param {object} node - Prism のノード。
+ * @param {Function} slice - ソースの文字列を取り出す関数。
+ * @returns {?string} 警告文。問題なければ null。
  */
 export const describeTopLevelStatement = (node, slice) => {
     if (node instanceof ConstantWriteNode && node.value instanceof CallNode && node.value.receiver &&

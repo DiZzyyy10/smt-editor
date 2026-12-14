@@ -1,9 +1,9 @@
 import RubyGenerator from "../ruby-generator";
-// === Smalruby: Start of user class blocks ===
+// === SmT: Start of user class blocks ===
 import { isUserClassOpcode } from "../user-class/model/opcode";
 import { inputName } from "../user-class/model/params";
 import { getRegistry } from "../user-class/registry-store";
-// === Smalruby: End of user class blocks ===
+// === SmT: End of user class blocks ===
 
 // unifiedapi_* オペコード -> リソースキーの導出方法。
 // pinInput 系は PIN/UART の入力ブロック (通常は math_integer シャドウ) の値を
@@ -32,8 +32,8 @@ const RESOURCE_OPCODES = {
     unifiedapi_spi_read: { constantKey: "spi" },
 };
 
-// === Smalruby: Start of user class blocks ===
-// The converter names a handle variable `_i2c_1_` / `_gpio13_1_` (see smt_i2c.js / smt_common.js getPinFromVarName).
+// === SmT: Start of user class blocks ===
+// `_i2c_1_` や `_gpio13_1_` のような、コンバーターが付ける変数名
 const HANDLE_VARIABLE_NAME = /^_?(?:(i2c|spi)|(gpio|pwm|adc|uart)(\d+))(?:_\d+)?_?$/;
 const handleKeyOfVariableName = (name) => {
     const m = HANDLE_VARIABLE_NAME.exec(name || "");
@@ -41,8 +41,7 @@ const handleKeyOfVariableName = (name) => {
     return m[1] ? m[1] : `${m[2]}${m[3]}`;
 };
 
-// The handle names typed into the handle slots (`@param i2c [I2C]`) of a pasted-class block. Which slots are
-// handle slots is in the block's description in the registry; a block the registry does not know has none.
+// クラスのブロックの入力欄に直接書かれたハンドル名（`i2c` など）を集める
 const typedHandles = (block) => {
     const target = RubyGenerator.currentTarget;
     const registry = getRegistry(target && target.runtime);
@@ -56,7 +55,7 @@ const typedHandles = (block) => {
             return child && child.opcode === "text" ? String(RubyGenerator.getFieldValue(child, "TEXT")).trim() : null;
         });
 };
-// === Smalruby: End of user class blocks ===
+// === SmT: End of user class blocks ===
 
 /**
  * スクリプトが参照している unifiedapi_* のリソースキー（宣言側・使用側の
@@ -74,15 +73,14 @@ export const findUnifiedapiResourceKeys = (target, topBlockId) => {
     const keys = new Set();
 
     RubyGenerator.getDescendants(topBlock, true).forEach((block) => {
-        // === Smalruby: Start of user class blocks ===
-        // A handle variable passed to a pasted class (`SHT30.new(i2c)`) is a use of that handle even though the
-        // block is not a unifiedapi_* block; without this the handle is never shared between tasks.
+        // === SmT: Start of user class blocks ===
+        // クラスに渡したハンドル（`SHT30.new(i2c)`）も使用箇所として数える
         if (block.opcode === "data_variable") {
             const handleKey = handleKeyOfVariableName(RubyGenerator.getFieldValue(block, "VARIABLE"));
             if (handleKey) keys.add(handleKey);
             return;
         }
-        // the same handle typed into a handle slot: `BMP280.new [i2c]`
+        // 入力欄に直接書かれたハンドル（`BMP280.new [i2c]`）
         if (isUserClassOpcode(block.opcode)) {
             typedHandles(block).forEach((text) => {
                 const handleKey = handleKeyOfVariableName(text);
@@ -90,7 +88,7 @@ export const findUnifiedapiResourceKeys = (target, topBlockId) => {
             });
             return;
         }
-        // === Smalruby: End of user class blocks ===
+        // === SmT: End of user class blocks ===
         const spec = RESOURCE_OPCODES[block.opcode];
         if (!spec) return;
 

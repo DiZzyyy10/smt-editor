@@ -8,9 +8,9 @@ import {
 import {RubyToBlocksConverterError} from './errors';
 import {messages, getExtensionIdForOpcode} from './converter-errors';
 import registerConverters from './register-converters';
-// === Smalruby: Start of unused value of a pasted class ===
+// === SmT: Start of unused value of a pasted class ===
 import {rejectUnusedValue} from './smt_userclass';
-// === Smalruby: End of unused value of a pasted class ===
+// === SmT: End of unused value of a pasted class ===
 import BlockUtils from './block-utils';
 import NodeUtils from './node-utils';
 import VariableUtils from './variable-utils';
@@ -216,9 +216,9 @@ class RubyToBlocksConverter extends Visitor {
                     }
                 }
 
-                // === Smalruby: Start of unused value of a pasted class ===
+                // === SmT: Start of unused value of a pasted class ===
                 rejectUnusedValue(this, block);
-                // === Smalruby: End of unused value of a pasted class ===
+                // === SmT: End of unused value of a pasted class ===
 
                 const extensionID = getExtensionIdForOpcode(block.opcode);
                 if (extensionID) {

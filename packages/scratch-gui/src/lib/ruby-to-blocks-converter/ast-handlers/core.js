@@ -212,7 +212,7 @@ const CoreHandlers = {
     }
 };
 
-// === Smalruby: Start of unused value of a pasted class ===
+// === SmT: Start of unused value of a pasted class ===
 export {messages};
-// === Smalruby: End of unused value of a pasted class ===
+// === SmT: End of unused value of a pasted class ===
 export default CoreHandlers;

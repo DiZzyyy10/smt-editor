@@ -1,17 +1,14 @@
-// === Smalruby: This file is Smalruby-specific (reads `private` / `protected` / `public` in a pasted class) ===
+// === SmT: private / protected / public を読み取る ===
 import {CallNode, DefNode, SymbolNode} from '@ruby/prism/src/nodes.js';
 import {symbolText} from './nodes.js';
 
-// `protected` is not told apart from `private`: neither gets a block
+// protected も private と同じく、ブロックにしない
 const MODE_OF_KEYWORD = {private: 'private', protected: 'private', public: 'public'};
 
 /**
- * Recognise a visibility statement in a class body: the bare keyword (`private`, every def after it until `public`),
- * the keyword with names (`private :a, :b`, the methods already defined) or with a def (`private def x ... end`).
- * @param {object} node - A statement of the class body.
- * @returns {?{mode: string, region: boolean, names: string[], defs: object[]}} `mode` is `private` or `public`;
- *     `region` is true for the bare keyword; `names` are the symbols given; `defs` are the defs given. Null when the
- *     statement is not a visibility statement.
+ * `private`、`private :a`、`private def x` などの文を読み取る。
+ * @param {object} node - クラスの中の文。
+ * @returns {?{mode: string, region: boolean, names: string[], defs: object[]}} 読み取った内容（`region` は引数なしの場合に true）。該当しなければ null。
  */
 export const visibilityCall = node => {
     if (!(node instanceof CallNode) || node.receiver || !(node.name in MODE_OF_KEYWORD)) return null;

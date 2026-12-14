@@ -1,32 +1,31 @@
-// === Smalruby: This file is Smalruby-specific (the "Classes" palette category as plain data) ===
+// === SmT: 「クラス」カテゴリの表示内容を作る ===
 import {messages, translate} from '../messages.js';
 
 const MAX_WARNINGS = 4;
-// The flyout cuts a label at its edge and cannot wrap it, so a warning is written as several short lines
+// パレットは長い文字列を折り返せないので、警告を短い行に分ける
 const LINE_CHARS = 38;
 const WORDS = /[\u2e80-\uffff][、。）」]*|[^\s\u2e80-\uffff]+|\s+/g;
-// a Japanese character is a bit wider than two others
+// 日本語は英数字の約 2 倍の幅で数える
 const widthOf = text => [...text].reduce((n, ch) => n + (ch >= '\u2e80' ? 2.2 : 1), 0);
 
 /**
- * A palette entry is either `{type: 'label', text}` (a header or a warning) or `{type: 'block', spec}`.
+ * パレットの項目（見出しやブロック）。
  * @typedef {object} PaletteEntry
- * @property {string} type - `label` or `block`.
- * @property {string} [text] - The text of a label.
- * @property {object} [spec] - The BlockSpec of a block.
+ * @property {string} type - `label` または `block`。
+ * @property {string} [text] - 見出しの文字列。
+ * @property {object} [spec] - ブロックの定義。
  */
 
 /**
- * A warning in the palette. Problems must be visible: a teacher who pastes a class with a typo should see why nothing
- * appeared. The text is cut into lines that fit the flyout; the first starts with the warning sign.
- * @param {string} text - What is wrong.
- * @returns {PaletteEntry[]} One label per line.
+ * 警告文をパレットの幅に合わせて分ける。
+ * @param {string} text - 警告文。
+ * @returns {PaletteEntry[]} 1 行ごとの見出し。
  */
 export const warningLabels = text => {
     const lines = [];
     let line = '⚠';
     let space = ' ';
-    // a Japanese text has no spaces: it may break after any character (but not before 、 or 。)
+    // 日本語は空白がないので文字ごとに改行できる（、。の前は除く）
     text.trim().match(WORDS)
         .forEach(word => {
             if (/^\s/.test(word)) {
@@ -45,28 +44,24 @@ export const warningLabels = text => {
     return lines.map(t => ({type: 'label', text: t}));
 };
 
-// The first few warnings, and a line that says how many more there are (the palette is not the place for a long list)
+// 警告は最初の数件だけ表示し、残りは件数を示す
 const limitedWarnings = texts => {
     const shown = texts.slice(0, MAX_WARNINGS).flatMap(text => warningLabels(text));
     if (texts.length > MAX_WARNINGS) shown.push(...warningLabels(translate(messages.more, {COUNT: texts.length - MAX_WARNINGS})));
     return shown;
 };
 
-/**
- * @param {string} text - Header text.
- * @returns {PaletteEntry} A label.
- */
+// 見出しの項目を作る
 const headerLabel = text => ({type: 'label', text});
 
 /**
- * The category in the order the palette shows it: syntax errors, then every class (its name, its warnings, its
- * blocks), then the blocks whose parameters changed under them, then the ghost blocks, which are defined but hidden.
- * @param {object} parts - What to show.
- * @param {object[]} parts.errors - Syntax errors `{line, message}` of the pasted text.
- * @param {{cls: object, specs: object[]}[]} parts.classes - Each class interface with its BlockSpecs.
- * @param {string[]} parts.staleWarnings - Warnings about blocks that carry the old parameters of a method.
- * @param {object[]} parts.ghosts - BlockSpecs of the ghost blocks.
- * @returns {PaletteEntry[]} The entries.
+ * パレットの項目を、エラー、クラスごとのブロック、警告の順に並べる。
+ * @param {object} parts - 表示する内容。
+ * @param {object[]} parts.errors - 構文エラー `{line, message}`。
+ * @param {{cls: object, specs: object[]}[]} parts.classes - クラスとブロックの定義。
+ * @param {string[]} parts.staleWarnings - 引数が古いブロックの警告。
+ * @param {object[]} parts.ghosts - 定義がなくなったブロック。
+ * @returns {PaletteEntry[]} パレットの項目。
  */
 export const buildPalette = ({errors, classes, staleWarnings, ghosts}) => {
     const entries = [];

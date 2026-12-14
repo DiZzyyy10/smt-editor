@@ -1,7 +1,7 @@
 import {buildRegistry} from '../../../../src/lib/user-class/registry';
 import {warningLabels} from '../../../../src/lib/user-class/model/palette';
 
-// all the label lines of a palette as one text, so a warning cut into lines can be looked for as a whole
+// 複数行に分かれた見出しを 1 つの文字列にまとめる
 const labelText = registry => registry.palette.filter(e => e.type === 'label').map(e => e.text).join(' ')
     .replace(/\s+/g, ' ');
 
@@ -69,7 +69,7 @@ describe('buildRegistry', () => {
         });
 
         test('a method whose shape changed leaves the old shape behind as a ghost', () => {
-            // the project holds `total` as a command block; the class now says it is a value
+            // `total` はプロジェクトでは命令ブロックだが、クラスでは値に変わっている
             const registry = buildRegistry({
                 classes: [counter()], errors: [], usedBlocks: [used('userclass_Counter__total__command')]
             });

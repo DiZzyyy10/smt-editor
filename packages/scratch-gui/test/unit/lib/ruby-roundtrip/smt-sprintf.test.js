@@ -1,4 +1,4 @@
-// The sprintf block (unifiedapi_sprintf): each value keeps what it is, so the Ruby comes back as written.
+// sprintf のブロックと Ruby を相互に変換しても、値が変わらないことを確かめる
 import {makeSpriteTarget, makeConverter, setupRubyGenerator, expectRoundTrip} from '../../helpers/ruby-roundtrip-helper';
 import RubyGenerator from '../../../../src/lib/ruby-generator';
 
@@ -24,7 +24,7 @@ describe('Ruby Roundtrip: sprintf', () => {
         await expectRoundTrip(converter, target, ruby);
     });
 
-    // Type into the value slots of a sprintf block, as on a block from the palette, and read the Ruby.
+    // パレットのブロックに入力したときの Ruby を返す
     const typeIntoSlots = async (format, ...typed) => {
         await expectRoundTrip(converter, target, `puts(sprintf(${JSON.stringify(format)}, "a", "b", "c", "d"))`,
             `puts(sprintf(${JSON.stringify(format)}, "a", "b", "c", "d"))`);

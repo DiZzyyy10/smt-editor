@@ -1,10 +1,5 @@
-// === Smalruby: This file is Smalruby-specific (reads the pasted-class blocks a project already contains) ===
+// === SmT: プロジェクト内のクラスのブロックを調べる ===
 import {isUserClassOpcode, parseOpcode} from './model/opcode.js';
-
-/**
- * Everything here reads the blocks of the VM's targets as they are stored (target.blocks._blocks), across all targets:
- * an object made in the Stage is used by the sprites, so what one target knows is not enough.
- */
 
 const storedBlocks = target => Object.values((target && target.blocks && target.blocks._blocks) || {});
 
@@ -14,9 +9,9 @@ const isNewBlock = block => {
 };
 
 /**
- * The pasted-class blocks of the project, reduced to what the registry compares with the class text.
- * @param {object[]} targets - The VM's targets.
- * @returns {{opcode: string, inputs: string[]}[]} One entry per block.
+ * プロジェクトで使われているクラスのブロックを集める。
+ * @param {object[]} targets - VM の全ターゲット。
+ * @returns {{opcode: string, inputs: string[]}[]} ブロックごとの opcode と入力名。
  */
 export const usedBlocks = targets => {
     const out = [];
@@ -33,13 +28,10 @@ const childOf = (target, block, inputName) => {
 };
 
 /**
- * Which class a Scratch variable holds, learned from `[obj] = Name.new` blocks whose object is a variable block (what
- * the Ruby converter builds for `x = Name.new`). The converter learns the same thing from the text it is converting;
- * this gives it the objects made elsewhere: a global created in the Stage and used in a sprite.
- * Only variables the target can see: its own, and the global ones.
- * @param {object[]} targets - The VM's targets.
- * @param {?object} currentTarget - The target being converted.
- * @returns {{[name: string]: string}} Scratch variable name -> class name.
+ * `[obj] = Name.new` のブロックから、各変数に入っているクラスを調べる。
+ * @param {object[]} targets - VM の全ターゲット。
+ * @param {?object} currentTarget - 変換中のターゲット。
+ * @returns {{[name: string]: string}} 変数名 -> クラス名。
  */
 export const variableClasses = (targets, currentTarget) => {
     const stage = targets.find(t => t.isStage);

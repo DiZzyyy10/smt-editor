@@ -15,7 +15,7 @@ const only = source => {
     expect(result.classes).toHaveLength(1);
     return result.classes[0];
 };
-// the source with `@return` above every def and attribute that has no comment, for the tests about something else
+// コメントのないメソッドに `@return` を付けたソースを返す
 const documented = source => source.split('\n').flatMap((line, i, lines) =>
     (/^\s*(?:private |public )?(?:def|attr_)/.test(line) && !/^\s*#/.test(lines[i - 1] || '') ?
         ['# @return [Integer]', line] : [line]))

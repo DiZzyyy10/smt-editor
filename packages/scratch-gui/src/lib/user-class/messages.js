@@ -1,10 +1,7 @@
-// === Smalruby: This file is Smalruby-specific (the texts the pasted-class feature shows) ===
+// === SmT: パレットなどに表示するメッセージ ===
 import {defineMessages} from 'react-intl';
 
-/**
- * What the palette and the generated Ruby say about a pasted class. The Japanese texts are in src/locales. The errors of
- * the Ruby tab are in ruby-to-blocks-converter/converter-errors.js, with the other ones of the converter.
- */
+// 日本語のメッセージは src/locales にある
 export const messages = defineMessages({
     line: {
         defaultMessage: 'line { LINE }: { TEXT }',
@@ -123,18 +120,18 @@ export const messages = defineMessages({
 let catalog = {};
 
 /**
- * Choose the language of the texts.
- * @param {object} localeMessages - Message id -> text, the `messages` of the locales reducer.
+ * 表示言語を設定する。
+ * @param {object} localeMessages - メッセージ ID -> 文字列。
  */
 export const setLanguage = localeMessages => {
     catalog = localeMessages || {};
 };
 
 /**
- * A message in the language of the editor.
- * @param {{id: string, defaultMessage: string}} message - One of `messages`.
- * @param {object} [values] - What to put in place of `{ NAME }`.
- * @returns {string} The text.
+ * 表示言語のメッセージを返す。
+ * @param {{id: string, defaultMessage: string}} message - `messages` の 1 つ。
+ * @param {object} [values] - `{ NAME }` に入れる値。
+ * @returns {string} メッセージ。
  */
 export const translate = (message, values = {}) =>
     (catalog[message.id] || message.defaultMessage).replace(/\{ ?(\w+) ?\}/g, (whole, name) =>

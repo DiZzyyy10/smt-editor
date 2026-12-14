@@ -1,30 +1,26 @@
-// === Smalruby: This file is Smalruby-specific (everything the editor knows about the pasted classes of a project) ===
+// === SmT: 貼り付けたクラスの情報をまとめるレジストリ ===
 import {messages, translate} from './messages.js';
 import {blockSpecsFor, ghostSpecFor} from './model/block-specs.js';
 import {isUserClassOpcode, parseOpcode} from './model/opcode.js';
 import {buildPalette} from './model/palette.js';
 
 /**
- * The registry is built from three things that are read from the project, and from nothing else:
- * the class interfaces parsed from the Stage comments, their syntax errors, and the pasted-class blocks the project
- * already contains. It is replaced as a whole on every change (never edited), and it is plain data.
+ * 貼り付けたクラスとそのブロックの情報。変更のたびに作り直す。
  * @typedef {object} Registry
- * @property {object[]} classes - Class interfaces (inheritance resolved).
- * @property {object[]} errors - Syntax errors `{line, message}`.
- * @property {{[opcode: string]: object}} specs - Every defined block, by full opcode.
- * @property {{[opcode: string]: object}} ghosts - Blocks the project uses that the
- *     class text no longer defines, by full opcode.
- * @property {object[]} stale - Defined blocks whose stored inputs differ from the method's parameters:
- *     `{opcode, blocks, lost, blank}` (parameter names the old blocks have and the method lost, and the other way).
- * @property {object[]} palette - Entries for the userclass extension, see palette.js.
- * @property {string} signature - Changes exactly when the palette changes.
+ * @property {object[]} classes - クラスの情報（継承は解決済み）。
+ * @property {object[]} errors - 構文エラー `{line, message}`。
+ * @property {{[opcode: string]: object}} specs - 定義済みのブロック。
+ * @property {{[opcode: string]: object}} ghosts - 使われているが、定義がなくなったブロック。
+ * @property {object[]} stale - 引数が古いままのブロック `{opcode, blocks, lost, blank}`。
+ * @property {object[]} palette - パレットの項目（palette.js）。
+ * @property {string} signature - パレットの変化を調べるための文字列。
  */
 
 /**
- * A block of the project, reduced to what the registry needs.
+ * プロジェクトで使われているブロック。
  * @typedef {object} UsedBlock
- * @property {string} opcode - Opcode of the block.
- * @property {string[]} inputs - Names of the inputs the stored block has.
+ * @property {string} opcode - ブロックの opcode。
+ * @property {string[]} inputs - ブロックが持つ入力名。
  */
 
 const inputsOf = used => used.inputs.filter(n => n.startsWith('P_')).map(n => n.slice(2));
@@ -35,11 +31,7 @@ const staleWarning = ({opcode, blocks}) => {
     return translate(messages.oldParameters, {NAME: `${parsed.className}.${name}`, COUNT: blocks});
 };
 
-/**
- * @param {{[opcode: string]: object}} specs - Defined blocks.
- * @param {UsedBlock[]} usedBlocks - The pasted-class blocks of the project.
- * @returns {{ghosts: object[], stale: object[]}} Ghost specs, and the stale report.
- */
+// 使われているブロックと定義を比べ、定義がないもの（ghosts）と引数が古いもの（stale）を探す
 const compareWithProject = (specs, usedBlocks) => {
     const ghostInputs = new Map();
     const staleByOpcode = new Map();
@@ -73,12 +65,12 @@ const compareWithProject = (specs, usedBlocks) => {
 };
 
 /**
- * Build the registry.
- * @param {object} parts - What was read from the project.
- * @param {object[]} parts.classes - Class interfaces, inheritance resolved.
- * @param {object[]} parts.errors - Syntax errors.
- * @param {UsedBlock[]} parts.usedBlocks - The pasted-class blocks of the project (every target).
- * @returns {Registry} The registry.
+ * レジストリを作る。
+ * @param {object} parts - プロジェクトから読み取った情報。
+ * @param {object[]} parts.classes - クラスの情報（継承は解決済み）。
+ * @param {object[]} parts.errors - 構文エラー。
+ * @param {UsedBlock[]} parts.usedBlocks - 使われているブロック。
+ * @returns {Registry} レジストリ。
  */
 export const buildRegistry = ({classes, errors, usedBlocks}) => {
     const specs = {};

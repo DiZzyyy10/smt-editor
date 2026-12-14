@@ -1,26 +1,23 @@
-// === Smalruby: This file is Smalruby-specific (reads the YARD tags above the methods of a pasted class) ===
+// === SmT: メソッドの上の YARD タグを読み取る ===
 import {KEY_NAME} from './keys.js';
 
-/**
- * The author of a class says what its blocks are with standard YARD tags (https://yardoc.org/). Only what decides a
- * block is read: `@return`, `@param`, `@api private` and `@private`. A tag is followed as written, never corrected.
- */
+// 読み取るタグは `@return`、`@param`、`@api private`、`@private` だけ
 
 const TAG = /^#(\s*)@(\w+)(.*)$/;
 const INDENT = /^#(\s*)/;
-// `[Float, nil] a description`
+// `[Float, nil] 説明` の型の部分
 const TYPES = /^\s*\[([^\]]*)\]/;
 
-// `@param name [Type] description`, or `@param [Type] name description`
+// `@param name [Type] 説明` または `@param [Type] name 説明`
 const PARAM = /^\s*(?:\[([^\]]*)\]\s+[*&]*([^\s[\]]+)|[*&]*([^\s[\]]+)(?:\s+\[([^\]]*)\])?)/;
 
 const NUMBER_TYPES = ['Integer', 'Float', 'Numeric', 'Number'];
 const BOOLEAN_TYPES = ['Boolean', 'true', 'false', 'TrueClass', 'FalseClass'];
 
 /**
- * Split a list at the commas (and semicolons) that are not inside `<...>`, `{...}` or `(...)`.
- * @param {string} text - `Integer, Array<String, Symbol>`.
- * @returns {string[]} `['Integer', 'Array<String, Symbol>']`.
+ * 型の一覧をカンマで分ける（`<...>` などの中のカンマは除く）。
+ * @param {string} text - `Integer, Array<String, Symbol>` など。
+ * @returns {string[]} 型の一覧。
  */
 export const splitTypes = text => {
     const out = [''];
@@ -34,7 +31,7 @@ export const splitTypes = text => {
     return out.map(type => type.trim()).filter(Boolean);
 };
 
-// The tags in the comment lines directly above `line`, in order. A line that is indented more than its tag continues it.
+// `line` のすぐ上にあるタグを集める。字下げした行は前のタグの続き
 const tagsAbove = (commentLines, line) => {
     let first = line;
     while (commentLines.has(first - 1)) first--;
@@ -57,12 +54,10 @@ const tagsAbove = (commentLines, line) => {
 };
 
 /**
- * What the YARD comment directly above a def or an attribute says.
- * @param {Map<number, string>} commentLines - From readCommentLines.
- * @param {number} line - Line of the def or attribute.
- * @returns {{isPrivate: boolean, returns: ?string[], untypedReturn: ?number, params: object[]}} `returns` are the types
- *     of `@return` (null without one); `untypedReturn` is the line of a `@return` that names no type; `params` has
- *     `{name, types, line}` for every `@param`.
+ * メソッドのすぐ上の YARD コメントを読み取る。
+ * @param {Map<number, string>} commentLines - readCommentLines の結果。
+ * @param {number} line - メソッドの行番号。
+ * @returns {{isPrivate: boolean, returns: ?string[], untypedReturn: ?number, params: object[]}} 非公開かどうか、`@return` の型、型のない `@return` の行番号、`@param` の一覧。
  */
 export const readYard = (commentLines, line) => {
     const tags = tagsAbove(commentLines, line);
@@ -87,9 +82,9 @@ export const readYard = (commentLines, line) => {
 };
 
 /**
- * The shape of the block of a method that returns these types.
- * @param {string[]} types - The types of `@return`.
- * @returns {string} `command`, `boolean` or `value`.
+ * `@return` の型からブロックの形を決める。
+ * @param {string[]} types - `@return` の型。
+ * @returns {string} `command`、`boolean`、`value` のいずれか。
  */
 export const shapeOfReturn = types => {
     const given = types.filter(type => type !== 'nil' && type !== 'void');
@@ -98,9 +93,9 @@ export const shapeOfReturn = types => {
 };
 
 /**
- * The symbol keys a hash type lists: `Hash{:x, :y => Float}`.
- * @param {string[]} types - The types of `@return`.
- * @returns {?string[]} `['x', 'y']`, or null when no type lists symbol keys.
+ * `Hash{:x, :y => Float}` からキーを取り出す。
+ * @param {string[]} types - `@return` の型。
+ * @returns {?string[]} `['x', 'y']` など。なければ null。
  */
 export const hashKeysOf = types => {
     const hash = types.map(type => /^Hash\{(.*)\}$/.exec(type)).find(Boolean);
@@ -120,12 +115,10 @@ const slotOfType = (type, hardware) => {
 };
 
 /**
- * The slots a list of types asks for. `[Integer, Float]` is one kind of slot; `[Integer, String]` is two, which no slot
- * can be.
- * @param {string[]} types - The types of a `@param`, or of the `@return` above an attribute.
- * @param {string[]} hardware - The classes of the hardware handles (I2C, GPIO, ...).
- * @returns {Array<?string>} The different slot kinds, in order (see slotKind in model/params.js); null stands for a type
- *     that says nothing about the slot (Hash, another class).
+ * 型に合う入力欄の種類を返す（2 種類以上なら 1 つの入力欄にできない）。
+ * @param {string[]} types - 型の一覧。
+ * @param {string[]} hardware - ハードウェアのクラス名。
+ * @returns {Array<?string>} 入力欄の種類。型から決まらないものは null。
  */
 export const slotsOfTypes = (types, hardware) =>
     [...new Set(types.filter(type => type !== 'nil').map(type => slotOfType(type, hardware)))];

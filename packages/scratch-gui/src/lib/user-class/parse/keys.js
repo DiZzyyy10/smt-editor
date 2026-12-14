@@ -1,15 +1,14 @@
-// === Smalruby: This file is Smalruby-specific (finds the keys of a hash a pasted class returns) ===
+// === SmT: 返すハッシュのキーを探す ===
 import {AssocNode, HashNode, InstanceVariableReadNode, InstanceVariableWriteNode, SymbolNode} from '@ruby/prism/src/nodes.js';
 import {statementsOf, symbolText} from './nodes.js';
 
-/** A symbol key that can be written as `obj.accel[:x]`. */
+/** `obj.accel[:x]` と書けるキーの名前。 */
 export const KEY_NAME = /^[A-Za-z_]\w*$/;
 
 /**
- * The symbol keys of `@name = { x: 0.0, y: 0.0 }` statements in an initialize body: the only place the keys of a
- * returned hash are visible without running the class. A hash with any other kind of key or entry is skipped.
- * @param {object} def - Prism DefNode of initialize.
- * @returns {object} instance variable name (`@accel`) -> key names.
+ * initialize の `@name = { x: 0.0 }` からキーを集める。
+ * @param {object} def - initialize の DefNode。
+ * @returns {object} インスタンス変数名 -> キーの一覧。
  */
 export const hashKeysInInitialize = def => {
     const found = {};
@@ -24,9 +23,9 @@ export const hashKeysInInitialize = def => {
 };
 
 /**
- * The instance variable a getter written as a def returns and does nothing else with, to find the keys of its hash.
- * @param {object} def - Prism DefNode.
- * @returns {?string} `@accel`, or null.
+ * インスタンス変数を返すだけのメソッドなら、その変数名を返す。
+ * @param {object} def - Prism の DefNode。
+ * @returns {?string} `@accel` など。なければ null。
  */
 export const loneIvarOf = def => {
     const st = statementsOf(def);

@@ -123,5 +123,5 @@ const SmT_I2C_LCD_Converter = {
 }
 
 export default SmT_I2C_LCD_Converter;
-// the LCD names, for the pasted-class blocks (a pasted class of the same name replaces these blocks)
+// 貼り付けたクラスとの名前の重複を調べるために使う
 export {I2C_SENSORS as I2C_LCDS};

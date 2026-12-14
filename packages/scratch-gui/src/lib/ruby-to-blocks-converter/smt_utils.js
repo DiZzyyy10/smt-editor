@@ -65,10 +65,7 @@ const SmT_Utils_Converter = {
             return block;
         });
 
-        // sprintf("%02d:%02d", a, b): a format and up to four values. Each value keeps what it is, so it prints back
-        // the same: a number gets a number field, a string a text field, a symbol Smalruby's symbol block, a variable or
-        // an expression is dropped in. Unused slots and the slots under a dropped block take text, like the palette's.
-        // Another literal (nil, an array) has no field and is refused.
+        // sprintf の値を、元の種類（数、文字列、ブロック）のまま入力欄に入れる
         const putSprintfValue = (block, name, arg, node) => {
             if (typeof arg === 'undefined' || arg === null) {
                 converter.addTextInput(block, name, '', '');
@@ -89,7 +86,7 @@ const SmT_Utils_Converter = {
                 const {args, node} = params;
                 const format = args[0];
                 if (format && format._isPrimitive && format.type !== 'str') return null;
-                // a value that is written but converted to nothing has no block: refuse it rather than drop it
+                // 変換できない値は、黙って消さずにエラーにする
                 if (args.some(arg => typeof arg === 'undefined' || arg === null)) {
                     throw new Error(`"${converter._getSource(node)}": a value of sprintf cannot be converted`);
                 }

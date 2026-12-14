@@ -1,4 +1,4 @@
-// === Smalruby: This file is Smalruby-specific (reads the interface of one pasted class) ===
+// === SmT: 1 つのクラス定義を読み取る ===
 import {CallNode, ConstantPathNode, ConstantReadNode, DefNode, SelfNode} from '@ruby/prism/src/nodes.js';
 import {messages, translate} from '../messages.js';
 import {bodyStatements, symbolText} from './nodes.js';
@@ -10,20 +10,12 @@ import {hashKeysOf, readYard, shapeOfReturn, slotsOfTypes} from './yard.js';
 
 const CLASS_ATTRS = ['attr_reader', 'attr_accessor', 'attr_writer'];
 
-/**
- * Reads one `class ... end`: its constructor, the methods that become blocks, and what it uses that gets no block.
- * Method bodies are not interpreted: the YARD comment above a method says which block it gets (see yard.js).
- *
- * Every def and attribute is first collected as an entry with the reasons it may have no block: `private` (as a
- * region, a name, or `private def`), `@api private`, or no `@return`. `public` brings back what only `private` hid. Once
- * the whole body is read, the entries with a block become the methods of the interface.
- */
+/** クラス定義を 1 つ読み取り、ブロックにするメソッドを集める。 */
 export class ClassReader {
     /**
-     * @param {object} node - Prism ClassNode.
-     * @param {string} prefix - `Shapes::` for a class inside `module Shapes`, else ''.
-     * @param {{src: object, commentLines: Map<number, string>, hardware: string[]}} context - Source helpers, comment
-     *     lines, and the classes of the hardware handles.
+     * @param {object} node - Prism の ClassNode。
+     * @param {string} prefix - `module Shapes` の中なら `Shapes::`、それ以外は空文字列。
+     * @param {{src: object, commentLines: Map<number, string>, hardware: string[]}} context - ソース、コメント行、ハードウェアのクラス名。
      */
     constructor (node, prefix, context) {
         this.node = node;
@@ -38,8 +30,7 @@ export class ClassReader {
             line: this.startLine,
             ctor: null,
             methods: [],
-            // methods the class defines but shows no block for (private, no `@return`): they also stop a superclass's
-            // method of the same name from reaching this class (see resolveInheritance in inheritance.js)
+            // ブロックにしないメソッド。親クラスの同名メソッドも引き継がない
             hiddenMethods: [],
             diagnostics: []
         };
@@ -49,7 +40,8 @@ export class ClassReader {
     }
 
     /**
-     * @returns {object} The interface: `{name, namespace, line, ctor, methods, hiddenMethods, diagnostics, superclass?}`.
+     * クラス全体を読み取る。
+     * @returns {object} `{name, namespace, line, ctor, methods, hiddenMethods, diagnostics, superclass?}`。
      */
     read () {
         this.readSuperclass();
@@ -66,14 +58,14 @@ export class ClassReader {
         if (yard.untypedReturn) this.note(yard.untypedReturn, translate(messages.returnNeedsType, {NAME: what}));
     }
 
-    // The slot kind the types ask for, or null when they say nothing about it
+    // 型から入力欄の種類を決める（分からなければ null）
     slotOf (types, line, tag) {
         const slots = slotsOfTypes(types, this.hardware);
         if (slots.length > 1) this.note(line, translate(messages.notOneSlot, {TAG: tag, TYPES: types.join(', ')}));
         return slots[0] || null;
     }
 
-    // `@param name [Type]` sets the slot kind of the parameter
+    // `@param` の型を引数の入力欄に反映する
     setSlots (yard, params, what) {
         yard.params.forEach(tag => {
             const param = params.find(p => p.name === tag.name);
@@ -89,7 +81,7 @@ export class ClassReader {
     readSuperclass () {
         const superclass = this.node.superclass;
         if (!superclass) return;
-        // Resolved against the other pasted classes by resolveInheritance, which reports an unknown one.
+        // 親クラスが見つからない場合は resolveInheritance が警告する
         if (superclass instanceof ConstantReadNode || superclass instanceof ConstantPathNode) {
             this.iface.superclass = this.src.slice(superclass.location);
         } else {
@@ -113,7 +105,7 @@ export class ClassReader {
         }
     }
 
-    // `private :a, :b` and `private def x` / `public :a` and `public def x`
+    // `private :a` や `private def x` を反映する
     applyVisibility (visibility) {
         const hidden = visibility.mode === 'private';
         visibility.defs.forEach(def => this.addDef(def, hidden));
@@ -124,7 +116,7 @@ export class ClassReader {
 
     addDef (n, hiddenByVisibility) {
         const line = this.src.lineOf(n.location.startOffset);
-        // `def self.name` is a class method; any other receiver (`def obj.name`) has no block
+        // `def self.name` 以外のレシーバー（`def obj.name`）はブロックにしない
         if (n.receiver && !(n.receiver instanceof SelfNode)) {
             const name = `${this.src.slice(n.receiver.location)}.${n.name}`;
             this.note(line, translate(messages.objectMethod, {NAME: name}));
@@ -147,8 +139,7 @@ export class ClassReader {
         });
     }
 
-    // `@return [Type]` above an attribute gives it a block, and attr_accessor also `obj.count = 5`, a command block
-    // (`count=` with one parameter, printed as an assignment). One comment covers every name on the line.
+    // attr_reader などのブロックを作る（attr_accessor は代入ブロックも作る）
     addAttributes (n) {
         const line = this.src.lineOf(n.location.startOffset);
         const yard = readYard(this.commentLines, line);
@@ -156,7 +147,7 @@ export class ClassReader {
         const common = {
             static: false, returns: yard.returns, docHidden: yard.isPrivate, visibilityHidden: this.isPrivate
         };
-        // the setter takes what the getter returns
+        // 代入する値の型は `@return` の型と同じ
         const value = {name: 'value', kind: 'req', default: null};
         const slot = n.name !== 'attr_reader' && yard.returns && this.slotOf(yard.returns, line, '@return');
         if (slot) value.slot = slot;
@@ -175,8 +166,7 @@ export class ClassReader {
         });
     }
 
-    // The symbol keys of the hash a value method returns: the ones its `@return` lists, else the ones of `@name = { ... }`
-    // in initialize. Only a method without parameters has a key block.
+    // 返すハッシュのキーを、`@return` または initialize の中から探す
     keysOf (entry, kind) {
         if (entry.static || kind !== 'value' || entry.params.length > 0) return null;
         return hashKeysOf(entry.returns) || this.initializeKeys[entry.ivar] || null;

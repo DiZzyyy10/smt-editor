@@ -210,9 +210,7 @@ export default function (Generator) {
         return [`${num}.to_i(16)`, Generator.ORDER_ATOMIC];
     };
 
-    // sprintf("%02d:%02d", a, b). A value slot whose own field is empty is left out. A number field prints a number and
-    // a dropped block prints itself. Text typed into a slot prints as a number when its specifier in the format is a
-    // numeric one and the text is a number, and as a string otherwise.
+    // sprintf のブロック。空の入力欄は省略し、数にするか文字列にするかは書式から決める
     Generator.unifiedapi_sprintf = function (block) {
         const format = Generator.valueToCode(block, 'FORMAT', Generator.ORDER_NONE) || '""';
         const isEmptyField = name => {
@@ -224,14 +222,14 @@ export default function (Generator) {
             const value = fields && (fields.NUM || fields.TEXT);
             return !value || String(value.value).trim() === '';
         };
-        // the field of the block's own slot, or null when a block was dropped in
+        // 直接入力された値を返す（ブロックが入っていれば null）
         const typedField = name => {
             const input = Generator.getInputs(block)[name];
             if (!input || (input.block && input.block !== input.shadow)) return null;
             const shadow = Generator.getBlock(input.shadow);
             return shadow && shadow.fields && shadow.fields.TEXT;
         };
-        // one letter per value the format asks for, e.g. ['s', 'd'] for "%s %02d"
+        // 書式から変換指定の文字を取り出す（"%s %02d" なら ['s', 'd']）
         const formatField = typedField('FORMAT');
         const specifiers = (String(formatField ? formatField.value : '')
             .replace(/%%/g, '')
@@ -240,7 +238,7 @@ export default function (Generator) {
             const field = typedField(name);
             const text = field ? String(field.value).trim() : '';
             if (/^[bdiuxefg]$/i.test(specifier) && /^-?(0x[0-9a-f]+|\d+(\.\d+)?)$/i.test(text)) {
-                // "08" is not a number in Ruby
+                // Ruby では "08" を数として書けないので、先頭の 0 を除く
                 return text.replace(/^(-?)0+(?=\d)/, '$1');
             }
             return Generator.valueToCode(block, name, Generator.ORDER_NONE);

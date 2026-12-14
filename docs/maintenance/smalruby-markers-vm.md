@@ -25,9 +25,9 @@ scratch-vm の **upstream ファイルに埋め込んだ Smalruby マーカー**
 | `src/virtual-machine.js` | mesh v1 to v2 migration | mesh v1→v2 移行の統合（**同名マーカー 4 ペア**）: ① `serialization/smalruby-migration.js` からの import、② プロジェクトロード時の `options.migrateMeshV1ToV2` 分岐、③ `hasMeshV1Project` / `hasKoshienProject` / `migrateMeshV1InBackpackBlocks` / `migrateMeshV1InBackpackSprite` メソッド群、④ `shareBlocksToTarget` での stray v1 opcode 書き換え。mesh v1 サービス廃止後もプロジェクト/バックパックを壊さないための後方互換 |
 | `src/virtual-machine.js` | mesh v1 to v2 migration on install | `installTargets` の先頭で、読み込んだターゲットの v1 opcode と拡張 ID `mesh` を v2 に書き換える（`migrateMeshV1InTargets`）。v1 の拡張機能本体を削除したので、`migrateMeshV1ToV2` を付けない読み込み（初期プロジェクト・スプライト追加など）でも `mesh` をロードしに行かないようにする |
 | `src/extension-support/extension-manager.js` | builtin extension entries | `builtinExtensions` オブジェクトリテラル内の直書き 2 行（`meshV2` / `smalrubotS1`）。新規拡張はこの形式ではなく `smalruby-extensions.js` 経由で登録する（`.claude/rules/scratch-vm/development.md`） |
-| `src/extension-support/extension-manager.js` | palette label | `_prepareBlockInfo` で `BlockType.LABEL` のブロックを扱う（貼り付けクラスごとの見出し・警告をパレットに出す） |
-| `src/extension-support/block-type.js` | palette label | `LABEL` を追加 |
-| `src/engine/runtime.js` | palette label | `_convertLabelForScratchBlocks`: `LABEL` を `<label text="...">` として toolbox XML に出す |
+| `src/extension-support/extension-manager.js` | palette label（`SmT:` マーカー） | `_prepareBlockInfo` で `BlockType.LABEL` のブロックを扱う（貼り付けクラスごとの見出し・警告をパレットに出す） |
+| `src/extension-support/block-type.js` | palette label（`SmT:` マーカー） | `LABEL` を追加 |
+| `src/engine/runtime.js` | palette label（`SmT:` マーカー） | `_convertLabelForScratchBlocks`: `LABEL` を `<label text="...">` として toolbox XML に出す |
 
 ## 関連ファイル
 

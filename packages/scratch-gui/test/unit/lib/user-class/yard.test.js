@@ -1,6 +1,6 @@
 import {hashKeysOf, readYard, shapeOfReturn, slotsOfTypes, splitTypes} from '../../../../src/lib/user-class/parse/yard';
 
-// the comment lines above line 10
+// 10 行目の上にあるコメント行
 const above = (...lines) => new Map(lines.map((text, i) => [10 - lines.length + i, text]));
 const read = (...lines) => readYard(above(...lines), 10);
 

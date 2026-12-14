@@ -1,4 +1,4 @@
-// End to end: class text -> registry -> Ruby -> blocks -> Ruby, and palette blocks -> Ruby.
+// クラス定義からブロックを作り、Ruby と相互に変換できることを確かめる
 import {makeSpriteTarget, makeConverter, setupRubyGenerator, rubyToBlocksToRuby} from '../../helpers/ruby-roundtrip-helper';
 import RubyParser from '../../../../src/lib/ruby-parser';
 import RubyGenerator from '../../../../src/lib/ruby-generator';
@@ -185,7 +185,7 @@ describe('a call on an object whose class the converter cannot see', () => {
     });
 });
 
-// palette blocks: a block whose slots hold their own fields
+// 入力欄に直接値を入れた、パレットのブロック
 const shadowOf = (id, opcode, value) => ({
     id, opcode, shadow: true, parent: 'b', inputs: {}, next: null, topLevel: false,
     fields: opcode === 'text' ? {TEXT: {name: 'TEXT', value}} : {NUM: {name: 'NUM', value}}

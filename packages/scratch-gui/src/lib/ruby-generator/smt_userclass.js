@@ -1,26 +1,15 @@
-// === Smalruby: This file is Smalruby-specific (Ruby generation for blocks built from pasted class text) ===
+// === SmT: クラスのブロックから Ruby を生成する ===
 import {ghostSpecFor} from '../user-class/model/block-specs.js';
 import {messages, translate} from '../user-class/messages.js';
 import {inputName, isSetterName, slotKind} from '../user-class/model/params.js';
 import {getRegistry} from '../user-class/registry-store.js';
 
-/**
- * How a slot prints is decided by the slot, never by what was typed into it (see slotKind in model/params.js):
- * a block dropped into a slot (a variable, an operator, a Ruby expression) prints as itself; the slot's own field
- * prints as its kind says. A slot whose field is empty counts as "not given".
- */
+// 入力欄の値は、入力された文字列ではなく入力欄の種類（slotKind）に従って出力する
 
 const IDENTIFIER = /^[A-Za-z_]\w*$/;
 const SYMBOL_NAME = /^[A-Za-z_]\w*[?!=]?$/;
 
-/**
- * What one input holds.
- * @param {RubyGenerator} Generator The RubyGenerator.
- * @param {object} block - The block.
- * @param {string} name - Input name.
- * @returns {{own: boolean, text: string, code: string}} `own` is true when the input holds the slot's own field
- *     (no block dropped in); `text` is that field's text; `code` is the input as Ruby.
- */
+// 入力欄の内容を返す。own は、ブロックが入っておらず直接入力された値なら true
 const slotOf = (Generator, block, name) => {
     const input = Generator.getInputs(block)[name];
     const code = Generator.valueToCode(block, name, Generator.ORDER_NONE) || '';
@@ -33,20 +22,13 @@ const slotOf = (Generator, block, name) => {
 
 const quoteSymbol = (Generator, text) => (SYMBOL_NAME.test(text) ? `:${text}` : `:${Generator.quote_(text)}`);
 
-// `options = {}`: the option names are not in the signature, so the slot holds keyword text such as
-// `osr_t: :x1, osr_p: :x4` and is spliced into the call as it is.
+// `options = {}` の入力欄は、キーワード引数の文字列をそのまま出力する
 const optionsCode = text => {
     const trimmed = text.trim();
     return trimmed === '' || trimmed === '{}' ? null : trimmed;
 };
 
-/**
- * The Ruby of one argument slot, or null when it is not given.
- * @param {RubyGenerator} Generator The RubyGenerator.
- * @param {object} block - The block.
- * @param {object} param - The parameter (from the BlockSpec).
- * @returns {?string} Ruby code.
- */
+// 引数 1 つ分の Ruby を返す（空欄なら null）
 const argCode = (Generator, block, param) => {
     const slot = slotOf(Generator, block, inputName(param));
     if (!slot.own) return slot.code || null;
@@ -58,10 +40,10 @@ const argCode = (Generator, block, param) => {
     case 'symbol':
         return quoteSymbol(Generator, text.trim().replace(/^:/, ''));
     case 'handle':
-        // a name the class gets from SmT's own blocks (i2c, gpio13); anything else is printed as the text it is
+        // `i2c` や `gpio13` のような名前はそのまま、それ以外は文字列として出力する
         return IDENTIFIER.test(text.trim()) ? text.trim() : Generator.quote_(text);
     case 'array':
-        // the items as typed, in brackets (brackets typed into the slot are not doubled)
+        // 入力された要素を [ ] で囲む（[ ] 付きで入力されても二重にしない）
         return `[${text.trim().replace(/^\[([\s\S]*)\]$/, '$1')
             .trim()}]`;
     default:
@@ -69,8 +51,7 @@ const argCode = (Generator, block, param) => {
     }
 };
 
-// A default that the call cannot be given as a value of the slot (a constant such as ADDR, which printed as text
-// would be the string "ADDR"; nil): a slot that still shows it is the same as not giving the argument.
+// 初期値が定数や nil のまま変更されていない入力欄は、引数なしとして扱う
 const isConstantDefault = param => typeof param.default === 'string' && /^(?:[A-Z][\w:]*|nil)$/.test(param.default.trim());
 
 const isUntouchedConstant = (Generator, block, param) => {
@@ -79,12 +60,10 @@ const isUntouchedConstant = (Generator, block, param) => {
     return slot.own && slot.text.trim() === param.default.trim();
 };
 
-// A default that reads the same outside the class: a number, a symbol, a string, true / false / nil
+// クラスの外でも同じ意味になる初期値（数、シンボル、文字列など）
 const PORTABLE_DEFAULT = /^(?:-?\d+(?:\.\d+)?|0x[0-9a-fA-F]+|:[A-Za-z_]\w*[?!]?|"(?:[^"\\#]|\\.)*"|'(?:[^'\\]|\\.)*'|true|false|nil)$/;
 
-// What to pass for a positional parameter that was left out when a later argument has to be passed: its default when
-// that reads the same outside the class, a constant of the class as Class::NAME (the default is evaluated inside the
-// class, the call is outside), else nil.
+// 途中の引数が省略されたときに渡す値を返す（定数は `クラス名::定数名`）
 const defaultCode = (param, className) => {
     const text = typeof param.default === 'string' ? param.default.trim() : '';
     if (PORTABLE_DEFAULT.test(text)) return text;
@@ -93,7 +72,7 @@ const defaultCode = (param, className) => {
 
 const callArguments = (Generator, block, spec) => {
     const out = [];
-    let pending = []; // positional parameters left out, passed only if a later one is given
+    let pending = []; // 省略された引数（後ろの引数があるときだけ渡す）
     spec.params.forEach(p => {
         const code = isUntouchedConstant(Generator, block, p) ? null : argCode(Generator, block, p);
         if (p.kind === 'req' || p.kind === 'opt') {
@@ -101,7 +80,7 @@ const callArguments = (Generator, block, spec) => {
                 out.push(...pending, code);
                 pending = [];
             } else if (p.kind === 'req') {
-                // a required parameter cannot be left out: `nil` keeps the call the right shape and the gap visible
+                // 必須の引数は省略できないので nil を渡す
                 out.push(...pending, 'nil');
                 pending = [];
             } else {
@@ -120,26 +99,24 @@ const registryOf = Generator => {
     return getRegistry(target && target.runtime);
 };
 
-// What the editor knows about the block: its description in the registry, or - for a block the class text no longer
-// defines - what the stored block itself shows.
+// ブロックの定義を返す（定義がなくなっていればゴーストブロックとして扱う）
 const specOf = (Generator, block) => {
     const registry = registryOf(Generator);
     return (registry && registry.specs[block.opcode]) ||
         ghostSpecFor(block.opcode, Object.keys(Generator.getInputs(block)));
 };
 
-// `# SmT: ...` lines to print above a command block.
+// ブロックの上に出力する `# SmT: ...` の注意書きを作る
 const notesFor = (Generator, block, spec) => {
     const label = `${spec.className}.${spec.role === 'new' ? 'new' : spec.member}`;
     if (spec.ghost) {
-        // the method is still there, but as another kind of block: this one is the old version of it
+        // メソッドが別の形のブロックとして残っているかを調べる
         const registry = registryOf(Generator);
         const stillThere = registry && Object.values(registry.specs).some(other => other.className === spec.className &&
             other.member === spec.member && other.role === spec.role && other.static === spec.static);
         return [`# SmT: ${translate(stillThere ? messages.otherShape : messages.noBlockAnyMore, {NAME: label})}`];
     }
-    // The method has other parameters now. The value the old slot held is not passed on, and saying so keeps the
-    // call from silently changing meaning.
+    // なくなった引数に残っている値は使われないことを知らせる
     const known = spec.params.map(inputName);
     return Object.keys(Generator.getInputs(block))
         .filter(name => name.startsWith('P_') && !known.includes(name))
@@ -149,13 +126,10 @@ const notesFor = (Generator, block, spec) => {
         .map(text => `# SmT: ${text}`);
 };
 
-// A name typed into the object slot (`dog`, also `$dog`) is the object of that name, printed as a global: the same
-// Ruby a Stage variable `dog` dropped into the slot prints, so it converts back to that variable, it can be used from
-// any script, and the multitask export shares it between tasks without a rule of its own.
+// 入力欄に書かれた名前（`dog`）はグローバル変数 `$dog` として出力する
 const GLOBAL_NAME = /^\$?([A-Za-z_]\w*)$/;
 
-// The object of a block: the variable dropped into the slot, or a typed name; any other text (the `[dog]`
-// placeholder) prints as the string it is, so the Ruby shows the mistake.
+// オブジェクトの入力欄の Ruby を返す（名前でない文字列は、間違いに気づけるようそのまま文字列にする）
 const objectCode = (Generator, block) => {
     const slot = slotOf(Generator, block, 'OBJ');
     const typed = slot.own && GLOBAL_NAME.exec(slot.text.trim());
@@ -190,12 +164,9 @@ const generate = (Generator, block) => {
 };
 
 /**
- * Give the generator a function for every block of the pasted classes. The set of opcodes depends on the class text of
- * the project, so this is called each time the registry is rebuilt (user-class/index.js), with the blocks the class
- * text defines and the ghost blocks the project still uses. A function stays defined when its block disappears from
- * the class text: it looks the block up when it is asked, and prints a block it no longer finds as a ghost.
- * @param {RubyGenerator} Generator The RubyGenerator.
- * @param {object} registry - The registry (registry.js).
+ * クラスのブロックごとに Ruby の生成関数を登録する。
+ * @param {RubyGenerator} Generator - RubyGenerator。
+ * @param {object} registry - レジストリ。
  */
 export const defineUserClassGenerators = (Generator, registry) => {
     const handle = block => generate(Generator, block);

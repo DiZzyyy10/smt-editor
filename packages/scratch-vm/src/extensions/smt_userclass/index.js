@@ -1,4 +1,4 @@
-// === Smalruby: This file is Smalruby-specific (blocks generated from user-written / pasted class text) ===
+// === SmT: 貼り付けたクラスのブロックをパレットに表示する ===
 const formatMessage = require('format-message');
 const ArgumentType = require('../../extension-support/argument-type');
 const BlockType = require('../../extension-support/block-type');
@@ -9,17 +9,7 @@ const BLOCK_TYPE_OF_SHAPE = {
     boolean: BlockType.BOOLEAN
 };
 
-/**
- * The "Classes" palette category: blocks for classes the user pasted into a Stage comment.
- *
- * This extension knows nothing about Ruby or classes. The GUI parses the class text, decides which blocks exist and
- * what they are called (scratch-gui src/lib/user-class), and publishes the result as plain data on
- * `runtime.smtUserClassRegistry.palette`: labels and block descriptions. This file turns each entry into a block
- * definition. Like the other SmT peripheral extensions the blocks do nothing in the VM; they exist so that the editor
- * can draw them and generate Ruby from them.
- *
- * The extension id must equal the first part of every opcode (`userclass_...`), see user-class/model/opcode.js.
- */
+/** レジストリの内容を「クラス」カテゴリのブロックにする。クラスの解析は scratch-gui の user-class が行う。 */
 class UserClass {
     constructor (runtime) {
         this.runtime = runtime;
@@ -42,7 +32,7 @@ class UserClass {
             text: spec.text,
             arguments: args
         };
-        // A block the project uses but the class text no longer defines: defined so the editor can draw it, not offered.
+        // 定義がなくなったブロックは、描画のためだけに定義してパレットには出さない
         if (spec.ghost) block.hideFromPalette = true;
         return block;
     }

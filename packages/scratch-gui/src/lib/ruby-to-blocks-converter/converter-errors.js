@@ -201,7 +201,7 @@ const messages = defineMessages({
         description: 'Error message when a hash that a method of a pasted class returns has no such key',
         id: 'gui.smalruby3.rubyToBlocksConverter.userClassHasNoKey'
     },
-    // the slot kinds, as the { KIND } of userClassArgumentDoesNotFit
+    // userClassArgumentDoesNotFit の { KIND } に入る、入力欄の種類
     userClassKindText: {
         defaultMessage: 'a text',
         description: 'Slot kind of a pasted-class block: text',

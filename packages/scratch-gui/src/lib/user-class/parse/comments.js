@@ -1,14 +1,14 @@
-// === Smalruby: This file is Smalruby-specific (finds the comment lines of the pasted text) ===
+// === SmT: コメント行を集める ===
 
-// Prism JS comment type: 0 inline (#). The =begin/=end form is 1, which this module does not need.
+// Prism のコメントの種類。0 は `#` のコメント
 const INLINE_COMMENT = 0;
 
 /**
- * The lines of the source that hold only a comment, by line number. A comment after code on the same line is not one.
- * @param {object} res - Prism parse result.
- * @param {string} source - Ruby source.
- * @param {{lineOf: Function}} src - Source helpers.
- * @returns {Map<number, string>} Line number -> the trimmed text of the line.
+ * コメントだけの行を集める。
+ * @param {object} res - Prism の解析結果。
+ * @param {string} source - Ruby のソース。
+ * @param {{lineOf: Function}} src - makeSource の結果。
+ * @returns {Map<number, string>} 行番号 -> コメントの文字列。
  */
 export const readCommentLines = (res, source, src) => {
     const lines = source.split('\n');

@@ -1,40 +1,34 @@
-// === Smalruby: This file is Smalruby-specific (how the parameters of a pasted class become block slots) ===
-
-/**
- * The rules about parameters that the palette, the Ruby generator and the Ruby converter all share. A parameter is
- * `{name, kind, default}` as parse-class-interface.js reads it; kind is req, opt, rest, key, keyreq, keyrest or block.
- */
+// === SmT: メソッドの引数をブロックの入力欄にする ===
 
 const USABLE_KINDS = ['req', 'opt', 'key', 'keyreq'];
 
 /**
- * The parameters that get a slot. Splat and block parameters have none.
- * @param {object[]} params - All parameters of a method.
- * @returns {object[]} The ones with a slot.
+ * 入力欄を持つ引数だけを返す（`*args` や `&block` は除く）。
+ * @param {object[]} params - メソッドの全引数。
+ * @returns {object[]} 入力欄を持つ引数。
  */
 export const usableParams = params => params.filter(p => USABLE_KINDS.includes(p.kind));
 
 /**
- * `options = {}` (a hash of keyword options): the option names are not in the signature, so the slot holds the keyword
- * text, such as `osr_t: :x1, osr_p: :x4`, which is spliced into the call as it is.
- * @param {object} param - A parameter.
- * @returns {boolean} true for an options parameter.
+ * `options = {}` の引数かどうかを判定する。
+ * @param {object} param - 引数。
+ * @returns {boolean} オプション引数なら true。
  */
 export const isOptionsParam = param =>
     param.kind === 'opt' && typeof param.default === 'string' && param.default.trim() === '{}';
 
 /**
- * `count=` with one parameter reads as the assignment it prints: obj.count = value.
- * @param {string} name - Method name.
- * @param {object[]} params - The method's usable parameters.
- * @returns {boolean} true for a setter.
+ * `count=` のようなセッターかどうかを判定する。
+ * @param {string} name - メソッド名。
+ * @param {object[]} params - 入力欄を持つ引数。
+ * @returns {boolean} セッターなら true。
  */
 export const isSetterName = (name, params) => /^[A-Za-z_]\w*=$/.test(name) && params.length === 1;
 
 /**
- * The name of the block input that holds a parameter.
- * @param {object} param - A parameter.
- * @returns {string} `P_<name>`.
+ * 引数の入力名を返す。
+ * @param {object} param - 引数。
+ * @returns {string} `P_<名前>`。
  */
 export const inputName = param => `P_${param.name}`;
 
@@ -45,19 +39,9 @@ const STRING_TEXT = /^"((?:[^"\\]|\\.)*)"$|^'((?:[^'\\]|\\.)*)'$/;
 const ARRAY_TEXT = /^\[([\s\S]*)\]$/;
 
 /**
- * What a slot holds, and so how it prints. The kind comes from the class text, never from what a student typed:
- * The author names it with a YARD type (`@param i2c [I2C]`, see slotsOfTypes in parse/yard.js); without one:
- * - `number`: the default is a number (`age = 1`); a number slot, printed as a number.
- * - `symbol`: the default is a symbol (`range: :G2`); printed as `:text`.
- * - `handle`: only from the author's `@param i2c [I2C]`; printed as a bare name (`i2c`, `gpio13`), for the
- *   hardware handles SmT's own blocks create, which have no block of their own to drop in.
- * - `array`: the default is an array (`list = [1, 2]`), or `@param idate [Array]`; the slot holds the items
- *   (`26, 11, 17`) and prints them in brackets (`[26, 11, 17]`).
- * - `options`: `options = {}`; the keyword text is spliced into the call as it is.
- * - `text`: everything else; printed as a quoted string.
- * A block dropped into any slot (a variable, an operator) prints as itself.
- * @param {object} param - A parameter; `param.slot` is the kind the author's `@param` type names, if any.
- * @returns {string} `number`, `text`, `symbol`, `handle`, `array` or `options`.
+ * 入力欄の種類を決める。`@param` の型を優先し、なければ初期値から判断する。
+ * @param {object} param - 引数。
+ * @returns {string} `number`、`text`、`symbol`、`handle`、`array`、`options` のいずれか。
  */
 export const slotKind = param => {
     if (isOptionsParam(param)) return 'options';
@@ -70,11 +54,9 @@ export const slotKind = param => {
 };
 
 /**
- * The text a fresh slot shows: the parameter's own default, written the way the slot shows it (a string default
- * without its quotes, a hex number in decimal). A default that is not a value of the slot's kind (a constant such as
- * ADDR, nil) is shown as it is written; a slot that still shows it counts as "not given" (see the Ruby generator).
- * @param {object} param - A parameter.
- * @returns {string} Text for the slot ('' for none).
+ * 入力欄に最初に表示する文字列を返す。
+ * @param {object} param - 引数。
+ * @returns {string} 初期値（なければ空文字列）。
  */
 export const slotDefault = param => {
     const kind = slotKind(param);
@@ -90,9 +72,9 @@ export const slotDefault = param => {
 };
 
 /**
- * The text of a slot in a block label: `address: [P_address]` for a keyword, `size [P_size]` otherwise.
- * @param {object} param - A parameter.
- * @returns {string} Label text.
+ * ブロックに表示する引数のラベルを作る。
+ * @param {object} param - 引数。
+ * @returns {string} キーワード引数は `address: [P_address]`、ほかは `size [P_size]`。
  */
 export const paramLabel = param => {
     const keyword = param.kind === 'key' || param.kind === 'keyreq';
@@ -100,19 +82,17 @@ export const paramLabel = param => {
 };
 
 /**
- * The class name written the way a variable would be (BMP280 -> bmp280, MathUtil -> math_util, AQM0802A -> aqm0802a).
- * @param {string} className - Class name, `Shapes::Square` for a class inside a module.
- * @returns {string} A variable name.
+ * クラス名を変数名の形にする（BMP280 -> bmp280）。
+ * @param {string} className - クラス名。
+ * @returns {string} 変数名。
  */
 export const defaultObjectName = className =>
     className.split('::').pop().replace(/([a-z])([A-Z])/g, '$1_$2')
         .toLowerCase();
 
 /**
- * What a fresh object slot shows: the class name as a variable name. A name in the object slot is the object of that
- * name (printed `$bmp280`, see the Ruby generator), so blocks dragged from the palette refer to the same object
- * without typing. A variable block can be dropped into the slot instead.
- * @param {string} className - Class name.
- * @returns {string} `bmp280` for BMP280.
+ * オブジェクトの入力欄に最初に表示する名前を返す。
+ * @param {string} className - クラス名。
+ * @returns {string} BMP280 なら `bmp280`。
  */
 export const objectDefault = className => defaultObjectName(className);

@@ -1081,21 +1081,20 @@ class Runtime extends EventEmitter {
             return this._convertButtonForScratchBlocks(blockInfo);
         }
 
-        // === Smalruby: Start of palette label ===
+        // === SmT: Start of palette label ===
         if (blockInfo.blockType === BlockType.LABEL) {
             return this._convertLabelForScratchBlocks(blockInfo);
         }
-        // === Smalruby: End of palette label ===
+        // === SmT: End of palette label ===
 
         return this._convertBlockForScratchBlocks(blockInfo, categoryInfo);
     }
 
-    // === Smalruby: Start of palette label ===
+    // === SmT: Start of palette label ===
     /**
-     * Convert a label (a text header in the palette) for scratch-blocks.
-     * @param {ExtensionBlockMetadata} labelInfo - the label to convert
-     * @property {string} text - the header text
-     * @returns {ConvertedBlockInfo} - the converted & original label information
+     * パレットの見出しを scratch-blocks 用の XML に変換する。
+     * @param {ExtensionBlockMetadata} labelInfo - 見出しの情報。
+     * @returns {ConvertedBlockInfo} 変換後の見出し。
      * @private
      */
     _convertLabelForScratchBlocks (labelInfo) {
@@ -1107,7 +1106,7 @@ class Runtime extends EventEmitter {
             xml: `<label text="${text}"></label>`
         };
     }
-    // === Smalruby: End of palette label ===
+    // === SmT: End of palette label ===
 
     /**
      * Convert ExtensionBlockMetadata into scratch-blocks JSON & XML, and generate a proxy function.

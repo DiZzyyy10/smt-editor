@@ -1,4 +1,4 @@
-// === Smalruby: This file is Smalruby-specific (keeps the VM's userclass blocks in step with Stage class text) ===
+// === SmT: ステージのコメントのクラスとパレットのブロックを同期する ===
 import RubyParser from '../ruby-parser';
 import RubyGenerator from '../ruby-generator';
 import RubyToBlocksConverter from '../ruby-to-blocks-converter';
@@ -16,14 +16,13 @@ const EXTENSION_ID = 'userclass';
 
 const log = e => console.warn('[user-class]', e); // eslint-disable-line no-console
 
-// A line that is only a class header (`class Name`, `class Name < Base`, `class Name < Struct.new(:x)`): a lesson note
-// such as "in this class Students ..." or "class Notes for the teacher:" is prose, not Ruby.
+// クラス定義の行（`class Name`、`class Name < Base` など）だけに一致する。ただのメモは対象外
 const CLASS_HEADER = /^\s*class\s+[A-Z]\w*(?:\s*<\s*[A-Z][\w:]*(?:\.\w+)*(?:\([^)\n]*\))?)?\s*(?:#.*)?$/m;
 
 /**
- * Whether the text of a Stage comment is a class (and not a note that mentions one).
- * @param {string} text - Text of a comment.
- * @returns {boolean} true when one of its lines is a class header.
+ * コメントがクラス定義かどうかを判定する。
+ * @param {string} text - コメントの文字列。
+ * @returns {boolean} クラス定義の行があれば true。
  */
 export const isClassText = text => CLASS_HEADER.test(text);
 
@@ -34,16 +33,11 @@ const stageSources = vm => {
         .filter(isClassText);
 };
 
-/**
- * Take the classes that cannot get blocks out of the list and report why.
- * @param {object[]} classes - Interfaces; the refused ones are removed in place.
- * @param {object[]} errors - Where the reasons go.
- */
+// ブロックにできないクラスを一覧から外し、理由を errors に入れる
 const refuseClasses = (classes, errors) => {
     const hardware = hardwareClassNames(RubyToBlocksConverter);
     const reasonOf = cls => {
-        // A class called GPIO, PWM, ... would take over `GPIO.new(...)` of the whole project. Sensors are meant to be
-        // replaced by a pasted driver of the same name, so they are allowed (and noted, see below).
+        // GPIO などの名前を許すと、プロジェクト全体の `GPIO.new` を奪ってしまう
         if (hardware.includes(cls.name)) {
             return translate(messages.builtInName, {NAME: cls.name});
         }
@@ -58,11 +52,9 @@ const refuseClasses = (classes, errors) => {
 };
 
 /**
- * Parse the class text in the Stage comments, publish what the editor knows about it as the registry (see
- * registry-store.js for who reads it), and make sure the extension
- * is loaded exactly when there is something to show.
- * @param {VirtualMachine} vm The VM.
- * @returns {Promise<{registry: object, changed: boolean}>} The new registry, and whether the palette is different.
+ * クラス定義を読み直してレジストリを更新し、必要なら拡張機能を読み込む。
+ * @param {VirtualMachine} vm - VM。
+ * @returns {Promise<{registry: object, changed: boolean}>} 新しいレジストリと、パレットが変わったかどうか。
  */
 export const syncUserClasses = async vm => {
     const rt = vm.runtime;
@@ -94,22 +86,20 @@ export const syncUserClasses = async vm => {
     const hasGhosts = Object.keys(registry.ghosts).length > 0;
     const loaded = vm.extensionManager.isExtensionLoaded(EXTENSION_ID);
     if ((classes.length > 0 || errors.length > 0 || hasGhosts) && !loaded) {
-        // A project that only carries class text (no userclass block yet) must still get the palette category,
-        // and so must a class with a syntax error: the category then shows why nothing else appeared.
+        // ブロックが未使用でも、構文エラーだけでも、カテゴリは表示する
         await vm.extensionManager.loadExtensionURL(EXTENSION_ID);
     } else if (loaded && changed) {
         await vm.extensionManager.refreshBlocks();
-        // Blocks already in a script keep the definition they were drawn with: show the warning sign on a ghost, and
-        // the slots of a method whose parameters changed.
+        // 配置済みのブロックは古い定義のままなので、描き直す
         if (hasGhosts || registry.stale.length > 0) vm.emitWorkspaceUpdate();
     }
     return {registry, changed};
 };
 
 /**
- * Keep the userclass blocks in step with the Stage class text for the lifetime of the VM.
- * @param {VirtualMachine} vm The VM.
- * @param {object} localeMessages - The texts of the editor's language.
+ * プロジェクトの変更を監視し、クラスのブロックを同期し続ける。
+ * @param {VirtualMachine} vm - VM。
+ * @param {object} localeMessages - 表示言語のメッセージ。
  */
 export const installUserClassSync = (vm, localeMessages) => {
     setLanguage(localeMessages);
@@ -118,8 +108,7 @@ export const installUserClassSync = (vm, localeMessages) => {
     const rt = vm.runtime;
     let timer = null;
 
-    // extensions load before the project's targets are added, so the first getInfo() sees no class text and the
-    // script is drawn before its blocks exist. Once the project is fully loaded, rebuild and draw again.
+    // 拡張機能はプロジェクトより先に読み込まれるので、読み込み後にもう一度描き直す
     rt.on('PROJECT_LOADED', () => {
         syncUserClasses(vm).then(({registry}) => {
             if (registry.classes.length > 0 || Object.keys(registry.ghosts).length > 0) vm.emitWorkspaceUpdate();
@@ -134,10 +123,10 @@ export const installUserClassSync = (vm, localeMessages) => {
 };
 
 /**
- * Show the palette in another language.
- * @param {VirtualMachine} vm The VM.
- * @param {object} localeMessages - The texts of the new language.
- * @returns {Promise} Resolves when the palette is up to date.
+ * パレットの表示言語を切り替える。
+ * @param {VirtualMachine} vm - VM。
+ * @param {object} localeMessages - 新しい言語のメッセージ。
+ * @returns {Promise} 更新が終わると解決する。
  */
 export const setUserClassLanguage = (vm, localeMessages) => {
     setLanguage(localeMessages);
