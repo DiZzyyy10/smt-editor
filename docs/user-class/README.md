@@ -1,33 +1,31 @@
-# Pasted classes (user class blocks)
+# 貼り付けたクラスのブロック
 
-> **🆕 Smalruby 独自** — upstream has nothing like it. The class text of a teacher's driver (or a student's own class) is
-> pasted into a comment on the Stage, and its methods become blocks in a "Classes" palette category. So a new sensor can be used
-> without re-flashing the board with firmware that has its class.
+> **🆕 Smalruby 独自** — upstream に存在しない、SmT のために追加した機能。センサーのドライバーなどの Ruby のクラスを
+> ステージのコメントに貼り付けると、そのメソッドが「クラス」カテゴリのブロックになる。クラスを組み込んだファームウェアを
+> 書き込み直さなくても、新しいセンサーを使える。
 
-## How it works
+## しくみ
 
-1. Write or paste a Ruby class into a **comment on the Stage** (right-click the Stage workspace, Add comment). Several
-   comments, and several classes per comment, are fine. A comment only counts when one of its lines is a class header
-   (`class Name`, `class Name < Base`); a note that merely contains the word "class" is ignored.
-2. The class text is parsed with `@ruby/prism` (`src/lib/user-class/parse-class-interface.js`). **Method bodies are never
-   interpreted**; only the public interface and the [YARD](https://yardoc.org/) comments above it are read.
-3. The interfaces are turned into block descriptions (`model/block-specs.js`) and published, with everything else the editor
-   knows about the classes, as one registry on the runtime. The `userclass` VM extension only draws what the registry lists;
-   it knows nothing about Ruby. In the Ruby tab, `Name.new(...)` and `obj.method(...)` convert to those blocks and back. No
-   marker is written into the Ruby text: the class text in the Stage comment is the single source.
-4. The multitask export (`init.rb`) carries the comment text unchanged, so the class exists on the board before any task
-   runs. The blocks themselves do nothing in the editor; they only generate Ruby.
+1. **ステージのコメント**に Ruby のクラスを書く、または貼り付ける。コメントは複数でもよく、1 つのコメントに複数のクラスを
+   書いてもよい。`class Name` や `class Name < Base` の行があるコメントだけを読むので、ただのメモは対象にならない。
+2. クラスの定義を `@ruby/prism` で解析する（`src/lib/user-class/parse-class-interface.js`）。読むのは公開メソッドと、その上の
+   [YARD](https://yardoc.org/) コメントだけで、**メソッドの中の処理は解釈しない**。
+3. 読み取った内容からブロックの定義を作り（`model/block-specs.js`）、レジストリとして runtime に置く。VM の拡張機能
+   `userclass` はレジストリの内容を表示するだけで、Ruby のことは何も知らない。Ruby タブでは `Name.new(...)` や
+   `obj.method(...)` とブロックを相互に変換する。
+4. マルチタスクの書き出しでは、コメントのクラスをそのまま `init.rb` に入れる。そのため、どのタスクが動くよりも先に
+   ボードでクラスが定義される。ブロックはエディタ上では何もせず、Ruby を生成するだけである。
 
-The class text is saved with the project (it is an ordinary Stage comment). The palette is rebuilt about 500 ms after the
-comment changes and once when a project finishes loading.
+クラスはステージのコメントとしてプロジェクトに保存される。パレットは、コメントを変更した約 500 ミリ秒後と、プロジェクトを
+読み込んだ後に作り直す。
 
-## Annotating a class
+## クラスへの書き方
 
-Standard YARD tags say which blocks a class gets. A minimal sensor:
+どのブロックを作るかは、標準の YARD タグで決める。小さなセンサーの例:
 
 ```ruby
 class Thermo
-  # @param i2c [I2C] the bus
+  # @param i2c [I2C] 使用する I2C
   # @param address [Integer]
   def initialize(i2c, address: 0x44)
     @i2c = i2c
@@ -39,220 +37,204 @@ class Thermo
     @i2c.write(@address, 0x06)
   end
 
-  # @return [Float] degrees Celsius
+  # @return [Float] 温度（℃）
   def temperature
     @i2c.read(@address, 1).getbyte(0) * 0.5
   end
 end
 ```
 
-This gives `[thermo] = Thermo.new`, the command `reset` and the value `temperature`. The full guide, and a prompt that lets an AI
-annotate a class, are in the annotated Grove repository:
-[docs/yard-annotation](https://github.com/DiZzyyy10/mrubyc-gem-grove-annotated/tree/main/docs/yard-annotation).
+この例では、`[thermo] = Thermo.new`、命令ブロックの `reset`、値ブロックの `temperature` ができる。詳しい書き方と、AI に
+タグを付けてもらうためのプロンプトは、Grove ドライバーのリポジトリの
+[docs/yard-annotation](https://github.com/DiZzyyy10/mrubyc-gem-grove-annotated/tree/main/docs/yard-annotation) にある。
 
-## What becomes a block
+## ブロックになるもの
 
-Nothing is guessed from the code: **a method without `@return` gets no block**. Tags are read from the comment lines directly
-above the `def` or `attr_*` (`parse/yard.js`) and followed as written.
+コードから推測はしない。**`@return` のないメソッドはブロックにならない**。タグは `def` や `attr_*` のすぐ上のコメントから読み
+（`parse/yard.js`）、書かれたとおりに使う。
 
-| In the class | Block |
+| クラスの書き方 | ブロック |
 | --- | --- |
-| `initialize(...)` | always `[obj] = Name.new ...` (positional, optional and keyword parameters; `options = {}` is one free-text slot) |
-| `@return [void]` or `[nil]` | **command** (stack block) |
-| `@return [Boolean]`, `[true, false]`, `[TrueClass, FalseClass]` | **boolean** (hexagonal; the only shape `if` accepts) |
-| `@return` with any other type | **value** (round reporter) |
-| `@return [Type]` above `attr_reader` | a block `[obj].x` for every name on the line |
-| `@return [Type]` above `attr_accessor` | also a command block `[obj].x = [value]`, printed as `obj.x = value` |
-| `@return [Hash{:x, :y => Float}]` | also `[obj].accel [x▾]`, printed as `obj.accel[:x]`; a hash type without keys takes those of `@accel = { x: 0.0, ... }` in `initialize` |
-| `def self.name` | block without an object slot: `Name.name ...` |
-| `class Dog < Animal` (Animal pasted too) | Dog gets Animal's blocks and, without its own `initialize`, Animal's constructor; a method Dog defines again replaces the inherited one (and needs its own `@return`) |
-| `module Shapes` around classes | the class is `Shapes::Square`, called as `Shapes::Square.new` |
-| `@api private`, `@private`, `private` / `protected` methods | no block |
+| `initialize(...)` | 必ず `[obj] = Name.new ...` になる（位置引数、省略可能な引数、キーワード引数に対応。`options = {}` は自由入力の欄 1 つ） |
+| `@return [void]`、`[nil]` | **命令**ブロック |
+| `@return [Boolean]`、`[true, false]`、`[TrueClass, FalseClass]` | **真偽**ブロック（六角形。`もし` に入れられる唯一の形） |
+| `@return` にそれ以外の型 | **値**ブロック（丸形） |
+| `attr_reader` の上の `@return [Type]` | その行の名前ごとに `[obj].x` |
+| `attr_accessor` の上の `@return [Type]` | `[obj].x` に加えて、`obj.x = value` を出力する命令ブロック `[obj].x = [value]` |
+| `@return [Hash{:x, :y => Float}]` | `[obj].accel` に加えて、`obj.accel[:x]` を出力する `[obj].accel [x▾]`。型にキーがなければ、`initialize` の `@accel = { x: 0.0, ... }` のキーを使う |
+| `def self.name` | オブジェクトの入力欄がないブロック `Name.name ...` |
+| `class Dog < Animal`（Animal も貼り付けた場合） | Dog は Animal のブロックも持つ。Dog に `initialize` がなければ Animal のものを使う。Dog で定義し直したメソッドは置き換わる（`@return` も改めて必要） |
+| クラスを囲む `module Shapes` | クラス名は `Shapes::Square` になり、`Shapes::Square.new` で作る |
+| `@api private`、`@private`、`private` / `protected` のメソッド | ブロックにならない |
 
-A `nil` beside other types is ignored. A `@return` without a type counts as none and is a palette warning.
+ほかの型と並んだ `nil` は無視する。型のない `@return` は、ないものとして扱い、パレットに警告を出す。
 
-A value or boolean block cannot stand on a line of its own, so a method students call for its effect needs `@return [void]`, even
-if Ruby returns something.
+値ブロックと真偽ブロックは、それだけで 1 行に置けない。動作のために呼ぶメソッドには、Ruby が値を返す場合でも
+`@return [void]` と書く。
 
-### Slots
+### 入力欄
 
-How a slot prints is decided by the slot, which comes from the class text, never by what is typed into it
-(`model/params.js`, `slotKind`). This follows Smalruby's own blocks: a text slot is a string, a number slot is a number, and
-an object is a variable block.
+値の出力のしかたは、入力された文字列ではなく入力欄の種類で決まる（`model/params.js` の `slotKind`）。
 
-| Parameter in the class | Slot | Prints |
+| 引数の書き方 | 入力欄 | 出力 |
 | --- | --- | --- |
-| `@param n [Integer]`, `[Float]`, `[Numeric]`, `[Number]`, or the default is a number (`age = 1`, `gain = 0x10`) | number slot (a hex default is shown in decimal) | the number |
-| `@param range [Symbol]`, or the default is a symbol (`range: :G2`) | text slot | `:G2` (`G2` and `:G2` both print `:G2`) |
-| `@param i2c [I2C]`, or another hardware class (`hardwareClassNames` in `builtin-names.js`) | text slot | the bare name (`i2c`, `gpio13`): a hardware handle SmT's own blocks create, which has no block to drop in |
-| `@param idate [Array<Integer>]`, or the default is an array (`list = [1, 2]`) | text slot holding the items (`26, 11, 17`) | the items in brackets: `[26, 11, 17]` |
-| `options = {}` | text slot | the keyword text as it is (`osr_t: :x1, osr_p: :x4`) |
-| `@param s [String]`, or anything else (no default, a string default, a constant, `nil`) | text slot | a quoted string |
+| `@param n [Integer]`、`[Float]`、`[Numeric]`、`[Number]`、または初期値が数（`age = 1`、`gain = 0x10`） | 数（16 進数の初期値は 10 進数で表示） | 数 |
+| `@param range [Symbol]`、または初期値がシンボル（`range: :G2`） | 文字 | `:G2`（`G2` と `:G2` のどちらを入力しても同じ） |
+| `@param i2c [I2C]` などハードウェアのクラス（`builtin-names.js` の `hardwareClassNames`） | 文字 | `i2c`、`gpio13` などの名前をそのまま |
+| `@param idate [Array<Integer>]`、または初期値が配列（`list = [1, 2]`） | 要素を並べた文字（`26, 11, 17`） | `[26, 11, 17]` |
+| `options = {}` | 文字 | 入力されたキーワード引数をそのまま（`osr_t: :x1, osr_p: :x4`） |
+| `@param s [String]`、またはそれ以外（初期値がない、文字列、定数、`nil`） | 文字 | 引用符で囲んだ文字列 |
 
-A `@param` type wins over the default. `[Integer, Float]` is one kind of slot and fine; `[Integer, String]` is a palette warning and
-the first type is used. So is a `@param` whose name is not a parameter. The `@return` type above an `attr_accessor` also gives the
-slot of its setter.
+`@param` の型は初期値より優先する。`[Integer, Float]` は同じ種類の入力欄なので問題ない。`[Integer, String]` は警告を出し、最初の
+型を使う。`@param` の名前が引数にない場合も警告を出す。`attr_accessor` の代入ブロックの入力欄は、`@return` の型で決まる。
 
-* **The object slot** holds a name or a variable block. A name typed into it (`dog`, which a fresh slot shows as the class
-  name written as a variable: `bmp280` for BMP280) prints as a global, `$dog`: the same Ruby a Stage variable `dog` dropped
-  into the slot prints, so it converts back to that variable, it works from any script, and the multitask export shares it
-  between tasks with no rule of its own. A variable block dropped in prints as the variable (`@dog` for a sprite variable,
-  `dog` for a Ruby local). Text that is not a name (`my dog`) prints as a string, so the mistake shows in the Ruby tab.
-  Ruby -> blocks always gives a variable block.
-* **A block dropped into any slot** (a variable, an operator) prints as itself.
-* **Empty and default slots.** An empty slot is "not given". A slot that still shows a constant default (`address: ADDR`) is
-  not given either (printed as text it would be the string `"ADDR"`); any other default the slot shows is printed, so the Ruby
-  shows what the block shows. A keyword not given is left out; a positional one is left out unless a later argument is given,
-  then its default is passed (`Name::CONST` for a constant, else the literal, else `nil`). A required parameter not given prints
-  `nil` (`name: nil` for a keyword), so the call keeps its shape.
+* **オブジェクトの入力欄**には、名前を書くか変数ブロックを入れる。最初は、クラス名を変数名の形にした名前（BMP280 なら
+  `bmp280`）を表示する。書いた名前 `dog` はグローバル変数 `$dog` になる。これはステージの変数 `dog` と同じ Ruby なので、
+  その変数のブロックに戻せて、どのスクリプトやタスクからも使える。変数ブロックを入れると、変数として出力する
+  （スプライトの変数は `@dog`、ローカル変数は `dog`）。名前にならない文字（`my dog`）は文字列として出力するので、
+  Ruby タブで間違いに気づける。Ruby からブロックに変換すると、必ず変数ブロックになる。
+* **入力欄に入れたブロック**（変数や計算）は、そのまま出力する。
+* **空欄と初期値**: 空欄は「指定なし」とする。定数の初期値（`address: ADDR`）を表示したままの欄も「指定なし」とする。
+  それ以外の初期値は、表示のとおりに出力する。指定のないキーワード引数は省略する。位置引数も省略するが、後ろの引数が
+  指定されていれば初期値を渡す（定数は `Name::CONST`、値はそのまま、それ以外は `nil`）。必須の引数が空欄なら `nil` を渡す。
 
-**Ruby to blocks keeps what each value is**, so the Ruby comes back exactly: a literal of the slot's kind fills the slot; a
-number for a text parameter gets a number field, and a string for a number parameter a text field; a symbol outside a symbol
-slot becomes Smalruby's symbol block; `nil` for a required parameter is an empty slot; an array of literals for an array slot
-fills it with the items as written (`1.0`, `"x"`, `:y` stay as they are). What a slot cannot hold exactly is refused with an
-error naming the parameter (an array outside an array slot or with a variable in it, `nil` for an optional parameter, a string
-in a symbol or handle slot, an argument the converter has no block for, such as a string with `#{...}`), instead of being
-changed or dropped. A bare call of a value method (`d.age` on its own line) is refused too, with Smalruby's own "include not
-statement blocks" error: when the conversion is done, its block is attached to nothing (`rejectUnusedValue`).
+**Ruby からブロックへの変換では、値の種類を変えない**ので、元の Ruby にそのまま戻せる。
 
-In the multitask export, objects are Scratch variables, so the exporter's usual rule applies (a variable used by two tasks
-becomes `$`). A handle passed to a class (a variable `i2c`, or `i2c` typed into a handle slot) counts as a use of that
-handle, so `I2C: set up` may sit in another script.
+* 数を文字の引数に渡すと数の欄に、文字列を数の引数に渡すと文字の欄になる。
+* シンボル以外の欄に渡したシンボルは、Smalruby のシンボルブロックになる。
+* 必須の引数に渡した `nil` は空欄になる。
+* 配列の欄に渡した配列は、要素を書かれたとおりに入れる（`1.0`、`"x"`、`:y`）。
 
-## Objects whose class the converter cannot see
+元に戻せない値は、変えたり消したりせず、引数名を示すエラーにする。配列以外の欄への配列、変数を含む配列、省略可能な引数への
+`nil`、シンボルやハードウェアの欄への文字列、`#{...}` を含む文字列などである。値を返すメソッドだけの行（`d.age`）も、
+どこにもつながらないブロックになるのでエラーにする（`rejectUnusedValue`）。
 
-`x.bark` converts to Dog's block when `x` was assigned `Dog.new(...)` in the converted text, or when the project has a
-`[x] = Dog.new` block with a variable in its object slot. Otherwise (a parameter of a `def`, the variable of a `do |x|` block)
-it converts to Dog's block only if Dog is the **only** pasted class with a method `bark`; with several, the call stays
-unconverted. This fallback runs after every other converter, so a call another converter handles (`list.size`) is never taken.
-`Dog.new("Rex").bark` (no variable) and `c.count += 1` are not converted.
+マルチタスクの書き出しでは、オブジェクトも普通の変数と同じ規則に従う（2 つのタスクで使う変数は `$` になる）。クラスに渡した
+ハンドル（変数 `i2c`、または欄に書いた `i2c`）も使用箇所として数えるので、I2C の初期化は別のスクリプトにあってもよい。
 
-## Names that are already taken
+## クラスが分からないオブジェクト
 
-The names come from SmT's own converters, not from a list kept by hand (`src/lib/user-class/builtin-names.js`):
+`x.bark` が Dog のブロックになるのは、変換する Ruby で `x` に `Dog.new(...)` を代入している場合か、プロジェクトに変数 `x` を入れた
+`[x] = Dog.new` のブロックがある場合である。それ以外（`def` の引数や `do |x|` の変数）では、`bark` を持つクラスが Dog **だけ**の
+ときに Dog のブロックにする。複数あるときは変換しない。この処理はほかのコンバーターの後に行うので、`list.size` などの変換には
+影響しない。変数に入れない `Dog.new("Rex").bark` と、`c.count += 1` は変換できない。
 
-* **Sensors and displays with a block of their own** (the `I2C_SENSORS` lists exported by `smt_i2c_sensors.js` and
-  `smt_i2c_lcd.js`: `SHT30`, `BMP280`, ..., `AQM0802A`): the pasted class replaces the built-in one in the Ruby tab, as the
-  Grove drivers need. The palette says so, and the error for a missing method says so too.
-* **Other classes whose `Name.new` has a block** (read from a fresh converter: `GPIO`, `PWM`, `ADC`, `I2C`, `SPI`, `UART`,
-  `WLAN`, `SDSPI`): a pasted class with one of these names is refused (a palette warning shows its line). It would take over
-  `GPIO.new` for the whole project, and on the board it would reopen the firmware class.
-* **Classes SmT only has other calls for** (`Time`, `HTTP`, `File`, `Pen`, `Math`, `Mouse`, `Timer`, `Keyboard`): allowed, with a
-  palette note. A call to a method the pasted class defines becomes its block; `Time.now` and the other built-in calls keep
-  working.
+## すでにある名前
 
-## When the class text changes under existing blocks
+最初からあるクラス名は、SmT のコンバーターから読み取る（`src/lib/user-class/builtin-names.js`）。
 
-A block already in a script keeps the opcode it was made with, and the opcode carries the shape of the block (see
-[Opcodes](#opcodes)). So a change in the class text never redraws a block in a shape its script cannot hold:
+* **専用ブロックのあるセンサーと LCD**（`SHT30`、`BMP280`、`AQM0802A` など、`smt_i2c_sensors.js` と `smt_i2c_lcd.js` の一覧）:
+  Ruby タブでは、貼り付けたクラスが最初からあるものの代わりになる。パレットと、メソッドがないときのエラーでも知らせる。
+* **`Name.new` のブロックがあるほかのクラス**（`GPIO`、`PWM`、`ADC`、`I2C`、`SPI`、`UART`、`WLAN`、`SDSPI`）: 使えない。
+  プロジェクト全体の `GPIO.new` を奪い、ボードではファームウェアのクラスを書き換えてしまうため、行番号を示して警告する。
+* **それ以外の呼び出しだけがあるクラス**（`Time`、`HTTP`、`File`、`Pen`、`Math`、`Mouse`、`Timer`、`Keyboard`）: 使える。
+  パレットに注意を出す。貼り付けたクラスのメソッドはそのブロックになり、`Time.now` などは今までどおり動く。
 
-* **A method is renamed or deleted, a class is removed, a method loses its `@return`, or a method changes kind** (`@return [void]` -> `[Float]`): the
-  blocks of the project that the class text no longer defines stay defined, hidden from the palette and marked with a warning
-  sign, and keep printing the call with `# SmT: Name.method no longer has a block` above it (a method that is still
-  there as another kind says so). Without this the editor drops the block and **the rest of its script** (workspace and Ruby
-  tab) when a project is opened. Only the block's inputs are known, so keyword arguments print positionally. The new kind
-  of the method is a new block in the palette.
-* **A method gets other parameters**: the block keeps the inputs it has. A value that sat in a parameter the method no longer
-  has is not passed on, and the Ruby says so (`# SmT: Counter.add no longer has the parameter "amount"; its value "3" is not
-  used`); a new required parameter prints `nil`. The palette shows `Counter.add: 1 block(s) still have the old parameters` until
-  the blocks are fixed or the class text is put back.
-* Putting the method back removes the entry; the registry is rebuilt from the class text and the project every time.
+## クラスを変更したときの既存のブロック
 
-## Not supported
+配置済みのブロックは、作ったときの opcode を持ち続ける。opcode にはブロックの形も含まれるので（[opcode](#opcode) を参照）、
+クラスを変更しても、スクリプトに合わない形に描き直されることはない。
 
-The text of a class always goes to the board unchanged. A warning in the palette (a `⚠` line, at most four per class and
-then "...and N more") says either that a construct **gets no block**, or that **the board will refuse it**. What the board
-lacks was read from the vendored mruby/c 3.4.0 source: class variables (`@@x`) and `class << self` are not implemented, and
-there is no `Struct`, `Comparable`, `Enumerable`, `define_method`, `alias_method`, `module_function` or `private_class_method`.
+* **メソッドの名前を変えた、消した、クラスを消した、`@return` を消した、形を変えた**（`@return [void]` → `[Float]`）場合:
+  使われているブロックは、警告の印を付けたゴーストブロックとして残し、パレットには出さない。Ruby には、呼び出しの上に
+  「`# SmT: Name.method のブロックはなくなりました`」と出力する（別の形になった場合はそのことを書く）。残さないと、
+  プロジェクトを開いたときにブロックと**それより下のスクリプト**が消えてしまう。入力名しか分からないので、キーワード引数は
+  位置引数として出力する。
+* **引数を変えた**場合: ブロックは元の入力欄を保つ。なくなった引数の値は渡さず、そのことを Ruby の `# SmT:` コメントで知らせる。
+  増えた必須の引数には `nil` を渡す。ブロックを直すかクラスを元に戻すまで、パレットに古いブロックの数を表示する。
+* メソッドを元に戻せば、警告は消える。
 
-| In the pasted text | What happens |
+## 対応していないもの
+
+クラスの定義は、いつもそのままボードに送る。パレットの `⚠` の警告（クラスごとに 4 件まで、残りは件数を表示）は、**ブロックに
+できない**か、**ボードで動かない**ことを示す。ボードで使えないものは mruby/c 3.4.0 のソースで確認した。
+
+| 書き方 | 結果 |
 | --- | --- |
-| a superclass that is not among the pasted classes, a cycle, a subclass pasted above its superclass | reported (the board reads `init.rb` from the top) |
-| `class Pt < Struct.new(...)`, `Point = Struct.new(...)` | reported: not in mruby/c; the members get no blocks, the class's own methods do |
-| `class << self` | reported: does not work on the board; use `def self.name` |
-| `def obj.name` | reported, no block |
-| `alias b a`, `alias_method` | reported: `alias` gets no block (use `def`); `alias_method` is not in mruby/c |
-| `define_method`, `module_function`, `private_class_method` | reported: not in mruby/c |
-| `include X`, `extend X` | reported: the methods of a module get no blocks; `Comparable` and `Enumerable` are not in mruby/c |
-| `@@count` | reported: class variables are not in mruby/c |
-| a class inside a class | reported, no blocks for the inner class |
-| `*args`, `**opts`, `&block` parameters | reported: the parameter gets no slot, the method keeps its block |
-| a class name with `__` in it or ending in `_` | refused: the opcode needs `__` to tell the class from the method |
-| `attr_writer` | block made and flagged: mruby/c has `attr_accessor` and `attr_reader` only |
-| a class typed directly in the **Ruby tab** | there `class` defines a sprite (Smalruby's own syntax); write your class in a Stage comment |
+| 貼り付けていない親クラス、循環した継承、親クラスより前に書いた子クラス | 警告（ボードは `init.rb` を上から読む） |
+| `class Pt < Struct.new(...)`、`Point = Struct.new(...)` | 警告: mruby/c にない。メンバーはブロックにならないが、クラス自身のメソッドはなる |
+| `class << self` | 警告: ボードで動かない。`def self.name` を使う |
+| `def obj.name` | 警告: ブロックにならない |
+| `alias b a`、`alias_method` | 警告: `alias` はブロックにならない（`def` を使う）。`alias_method` は mruby/c にない |
+| `define_method`、`module_function`、`private_class_method` | 警告: mruby/c にない |
+| `include X`、`extend X` | 警告: モジュールのメソッドはブロックにならない。`Comparable` と `Enumerable` は mruby/c にない |
+| `@@count` | 警告: クラス変数は mruby/c にない |
+| クラスの中のクラス | 警告: 内側のクラスはブロックにならない |
+| `*args`、`**opts`、`&block` | 警告: 引数の入力欄はできないが、メソッドのブロックはできる |
+| `__` を含む、または `_` で終わるクラス名 | 使えない: opcode でクラス名とメソッド名を分けられない |
+| `attr_writer` | ブロックはできるが警告: mruby/c には `attr_accessor` と `attr_reader` しかない |
+| **Ruby タブ**に直接書いたクラス | Smalruby ではスプライトの定義になる。クラスはステージのコメントに書く |
 
-A class defined twice in the pasted text is not merged: each definition lists its own blocks and the palette shows the class
-twice. Hash lookup with a string key or on a method's result other than the key block (`obj.stats["a"]`), and assignment into
-a returned hash, are not converted. Class methods (`def self.x`) and modules are untested on the board.
+同じクラスを 2 回定義しても 1 つにまとめず、パレットに 2 つ表示する。文字列のキーによる参照（`obj.stats["a"]`）、キーを選ぶ
+ブロック以外でのハッシュの参照、返されたハッシュへの代入は変換できない。
 
-## Where the feature plugs in
+## ほかのファイルとのつながり
 
-Everything class-specific is in files of its own. Outside them:
+この機能のコードは専用のファイルにまとめてある。それ以外で変更したのは次のファイルである。変更箇所は `SmT:` マーカーで囲んである
+（「マーカーなし」と書いたものを除く）。
 
-| File | Why |
+| ファイル | 理由 |
 | --- | --- |
-| `scratch-gui/src/containers/blocks.jsx` | starts the class sync when the VM is attached, and tells it when the language changes (marked) |
-| `scratch-gui/src/lib/ruby-to-blocks-converter/register-converters.js` | the class converter is registered **first** (handlers are asked in the order they are registered, so a pasted class wins over the generic converters and over a built-in sensor of the same name) and the fallback **last** |
-| `scratch-gui/src/lib/ruby-to-blocks-converter/index.js`, `ast-handlers/core.js` | a value block attached to nothing is an error; `core.js` exports the message (marked) |
-| `scratch-gui/src/lib/ruby-to-blocks-converter/ast-handlers/expressions.js` | "Dog has no block for fly. It has blocks for: ..." instead of the generic "wrong instruction" (marked) |
-| `scratch-gui/src/lib/ruby-to-blocks-converter/converter-errors.js`, `src/locales/ja.js`, `ja-Hira.js` | the messages |
-| `scratch-gui/src/lib/multitask-export/scan-unifiedapi-usage.js` | a handle passed to a class counts as a use of it (marked) |
-| `smt_i2c_sensors.js`, `smt_i2c_lcd.js` | export their sensor names |
-| `scratch-vm/src/extension-support/extension-manager.js` | the `userclass` builtin entry; `BlockType.LABEL` (marked) |
-| `scratch-vm/src/extension-support/block-type.js`, `src/engine/runtime.js` | `BlockType.LABEL`: the class names and warnings in the palette (marked) |
+| `scratch-gui/src/containers/blocks.jsx` | VM の準備ができたら同期を始め、表示言語の変更を伝える |
+| `scratch-gui/src/lib/ruby-to-blocks-converter/register-converters.js` | クラスのコンバーターを**最初**に、フォールバックを**最後**に登録する（登録順に試されるため） |
+| `scratch-gui/src/lib/ruby-to-blocks-converter/index.js`、`ast-handlers/core.js` | どこにもつながっていない値ブロックをエラーにする。`core.js` はメッセージを export するだけ |
+| `scratch-gui/src/lib/ruby-to-blocks-converter/ast-handlers/expressions.js` | クラスにないメソッドを呼んだとき、使えるメソッドを示すエラーにする |
+| `scratch-gui/src/lib/ruby-to-blocks-converter/converter-errors.js`、`src/locales/ja.js`、`ja-Hira.js` | メッセージ（マーカーなし） |
+| `scratch-gui/src/lib/multitask-export/scan-unifiedapi-usage.js` | クラスに渡したハンドルを使用箇所として数える |
+| `smt_i2c_sensors.js`、`smt_i2c_lcd.js` | センサーと LCD の名前を export する（マーカーなし） |
+| `scratch-vm/src/extension-support/extension-manager.js` | 拡張機能 `userclass` の登録（`Smalruby:` マーカー内）と `BlockType.LABEL` |
+| `scratch-vm/src/extension-support/block-type.js`、`src/engine/runtime.js` | パレットにクラス名と警告を表示する `BlockType.LABEL` |
 
-The Ruby generator needs no hook: the class sync gives it one function per class block (`defineUserClassGenerators`), as
-every other block has.
+Ruby の生成側に変更はいらない。クラスを同期するときに、ブロックごとの生成関数を登録する（`defineUserClassGenerators`）。
 
-## Main files
+## 主要ファイル
 
-The model is the only place that knows what the blocks of a class are and what they are called; everything else reads it.
+ブロックの種類と名前を決めるのは `model/` だけで、ほかのファイルはそれを読む。
 
-| File | Role |
+| ファイル | 役割 |
 | --- | --- |
-| `packages/scratch-gui/src/lib/user-class/parse-class-interface.js` | class text to interface (methods, kinds, keys): finds the classes and modules, hands each class to `ClassReader` |
-| `packages/scratch-gui/src/lib/user-class/parse/class-reader.js` | reads one class: constructor, defs, attributes, visibility; collects entries and turns the visible ones into methods |
-| `packages/scratch-gui/src/lib/user-class/parse/yard.js` | reads the YARD tags; types to block shapes, slots and keys |
-| `packages/scratch-gui/src/lib/user-class/parse/comments.js` | finds the comment lines |
-| `packages/scratch-gui/src/lib/user-class/parse/visibility.js` | `private` / `protected` / `public` as a region, with names, or with a def |
-| `packages/scratch-gui/src/lib/user-class/parse/unsupported.js` | what a class body or the text around it contains that gets no block or has no board (see "Not supported") |
-| `packages/scratch-gui/src/lib/user-class/parse/{params,keys,nodes,source}.js` | parameters of a def, keys of a returned hash, helpers for prism nodes, byte offsets to text and lines |
-| `packages/scratch-gui/src/lib/user-class/inheritance.js` | a subclass gets the blocks of its superclass |
-| `packages/scratch-gui/src/lib/user-class/model/opcode.js` | the opcode scheme, `parseOpcode` is its inverse |
-| `packages/scratch-gui/src/lib/user-class/model/params.js` | which parameters get a slot, the slot kinds (`slotKind`), defaults, labels, setter and options rules |
-| `packages/scratch-gui/src/lib/user-class/model/block-specs.js` | interface to `BlockSpec`s (one per block, plain data); the spec of a ghost block |
-| `packages/scratch-gui/src/lib/user-class/model/palette.js` | the "Classes" category as a list of labels and blocks |
-| `packages/scratch-gui/src/lib/user-class/registry.js` | classes + errors + the blocks the project uses -> specs, ghosts, stale blocks, palette |
-| `packages/scratch-gui/src/lib/user-class/project-blocks.js` | reads the pasted-class blocks of all targets (used blocks, which variable holds which class) |
-| `packages/scratch-gui/src/lib/user-class/index.js` | reads the Stage comments, builds the registry, defines the generator functions, keeps the extension in step |
-| `packages/scratch-gui/src/lib/user-class/messages.js` | the texts of the palette and of the `# SmT:` comments; the Japanese ones are in `src/locales/ja.js` and `ja-Hira.js` (a test checks that none is missing) |
-| `packages/scratch-gui/src/lib/user-class/registry-store.js` | the one place that reads and writes the registry on the runtime, and lists who reads it |
-| `packages/scratch-vm/src/extensions/smt_userclass/index.js` | draws the palette entries of the registry as blocks |
-| `packages/scratch-gui/src/lib/ruby-generator/smt_userclass.js` | blocks to Ruby: slot printing by kind; `defineUserClassGenerators` |
-| `packages/scratch-gui/src/lib/ruby-to-blocks-converter/smt_userclass.js` | Ruby to blocks: the class converter (first) and the fallback (last); arguments into slots by kind |
-| `packages/scratch-gui/src/lib/user-class/builtin-names.js` | built-in class names, read from the converters |
+| `packages/scratch-gui/src/lib/user-class/index.js` | ステージのコメントを読み、レジストリ、生成関数、拡張機能を更新する |
+| `packages/scratch-gui/src/lib/user-class/parse-class-interface.js` | クラスとモジュールを見つけ、`ClassReader` に渡す |
+| `packages/scratch-gui/src/lib/user-class/parse/class-reader.js` | 1 つのクラスのコンストラクタ、メソッド、属性を読み取る |
+| `packages/scratch-gui/src/lib/user-class/parse/yard.js` | YARD タグを読み、ブロックの形、入力欄、キーを決める |
+| `packages/scratch-gui/src/lib/user-class/parse/comments.js` | コメント行を集める |
+| `packages/scratch-gui/src/lib/user-class/parse/visibility.js` | `private` / `protected` / `public` を読み取る |
+| `packages/scratch-gui/src/lib/user-class/parse/unsupported.js` | 「対応していないもの」を見つける |
+| `packages/scratch-gui/src/lib/user-class/parse/{params,keys,nodes,source}.js` | 引数、ハッシュのキー、Prism のノードと位置を読む補助関数 |
+| `packages/scratch-gui/src/lib/user-class/inheritance.js` | 親クラスのブロックを子クラスに引き継ぐ |
+| `packages/scratch-gui/src/lib/user-class/model/opcode.js` | opcode を作る・読み取る |
+| `packages/scratch-gui/src/lib/user-class/model/params.js` | 入力欄の種類、初期値、ラベルを決める |
+| `packages/scratch-gui/src/lib/user-class/model/block-specs.js` | ブロックの定義（`BlockSpec`）とゴーストブロックを作る |
+| `packages/scratch-gui/src/lib/user-class/model/palette.js` | 「クラス」カテゴリの見出しとブロックを並べる |
+| `packages/scratch-gui/src/lib/user-class/registry.js` | クラス、エラー、使用中のブロックからレジストリを作る |
+| `packages/scratch-gui/src/lib/user-class/registry-store.js` | レジストリを runtime に保存し、取得する |
+| `packages/scratch-gui/src/lib/user-class/project-blocks.js` | 使用中のブロックと、変数に入っているクラスを調べる |
+| `packages/scratch-gui/src/lib/user-class/builtin-names.js` | 最初からあるクラス名を調べる |
+| `packages/scratch-gui/src/lib/user-class/messages.js` | パレットと `# SmT:` コメントのメッセージ。日本語は `src/locales/ja.js` と `ja-Hira.js`（不足はテストで分かる） |
+| `packages/scratch-gui/src/lib/ruby-generator/smt_userclass.js` | ブロックから Ruby を生成する |
+| `packages/scratch-gui/src/lib/ruby-to-blocks-converter/smt_userclass.js` | Ruby をブロックに変換する（コンバーターとフォールバック） |
+| `packages/scratch-vm/src/extensions/smt_userclass/index.js` | レジストリの内容をブロックとして表示する |
 
-The registry is kept on the VM runtime (the VM extension draws the palette from it) and only `registry-store.js` reads or
-writes it. It is replaced as a whole, never edited, and holds plain data only.
+レジストリは単純なデータだけを持ち、変更のたびに丸ごと置き換える。scratch-gui での読み書きは `registry-store.js` を通して行い、
+VM の拡張機能は runtime から直接読む。
 
-### Opcodes
+### opcode
 
-    userclass_<Class>__<member>__<suffix>
+    userclass_<クラス>__<メソッド>__<種類>
 
-`<Class>` is the class name (`Shapes::Square` inside a module; it cannot contain `__` or end with `_`), `<member>` the method
-name (`initialize` for the constructor block), and the suffix is always last and says what the block is:
+`<クラス>` はクラス名（モジュールの中なら `Shapes::Square`）、`<メソッド>` はメソッド名（コンストラクタは `initialize`）、`<種類>` は
+次のいずれかである。
 
-| Suffix | Block |
+| 種類 | ブロック |
 | --- | --- |
 | `new` | `[obj] = Name.new ...` |
-| `command`, `value`, `boolean` | a method call, as a stack block, a round reporter or a hexagonal reporter |
-| `static_command`, `static_value`, `static_boolean` | the same for a class method (`def self.name`): no object slot |
-| `key` | `[obj].method [key]`, printed `obj.method[:key]` |
+| `command`、`value`、`boolean` | メソッドの呼び出し（命令、値、真偽） |
+| `static_command`、`static_value`、`static_boolean` | クラスメソッド（`def self.name`）の呼び出し。オブジェクトの入力欄はない |
+| `key` | `obj.method[:key]` を出力する `[obj].method [key]` |
 
-`parseOpcode` reads an opcode back without guessing: the class ends at
-the first `__`, the suffix starts after the last one.
+最初の `__` より前がクラス名、最後の `__` より後が種類なので、`parseOpcode` で正確に読み戻せる。
 
-## Not verified
+## 未確認
 
-Nothing here has been run on a board. In particular `def self.x` (mruby/c's `OP_SCLASS` is a no-op, so it should land in
-the class's shared method table), setters, `super`, and the Grove drivers' calls to firmware C functions.
+実際のボードではまだ動かしていない。特に、クラスメソッド（`def self.x`）、モジュール、セッター、`super`、Grove ドライバーからの
+ファームウェアの C 関数の呼び出しは確認が必要である。
