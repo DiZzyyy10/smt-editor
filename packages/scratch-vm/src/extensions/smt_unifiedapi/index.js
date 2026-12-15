@@ -240,7 +240,7 @@ class UnifiedAPI {
                     opcode: 'i2c_init',
                     text: formatMessage({
                         id: 'unifiedapi.i2c_init',
-                        default: 'I2C: set up' 
+                        default: 'I2C: sda_pin: [SDA], scl_pin: [SCL]' 
                     }),
                     blockType: BlockType.COMMAND,
                     arguments: {
