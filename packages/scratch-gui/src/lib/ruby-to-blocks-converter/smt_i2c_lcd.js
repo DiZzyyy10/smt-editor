@@ -90,7 +90,7 @@ const SmT_I2C_LCD_Converter = {
 		if (converter._instanceTypeMap[varName] !== "I2C_LCD") return null;
 		if (! varName.includes( sensorName.toLowerCase() )) return null;		
 		
-		const opcode = "peripherals_lcd_puts"; 
+		const opcode = "peripherals_lcd_print"; 
 		const block = converter.createBlock(opcode, "statement", node);
 		
 		if (block) {
