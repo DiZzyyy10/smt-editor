@@ -270,7 +270,7 @@ export default function (Generator) {
     //
     Generator.mctboard_i2c_init = function () {
         return (
-	    `i2c = I2C.new\n`
+	    `i2c = I2C.new(sda_pin: 21, scl_pin: 22)\n`
 	);
     };
 
