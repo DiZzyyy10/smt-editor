@@ -105,7 +105,7 @@ export default function (Generator) {
 	);
     };
 
-    Generator.peripherals_lcd_puts = function (block) {
+    Generator.peripherals_lcd_print = function (block) {
         const lcd = Generator.getFieldValue(block, 'LCD') || null;
         const text = Generator.valueToCode(block, 'TEXT', Generator.ORDER_NONE) || null;
 	const instance = lcd.toLowerCase()
